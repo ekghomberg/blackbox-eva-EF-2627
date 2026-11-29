@@ -1,6 +1,19 @@
+# Aktualisierung V1.1 – 29.11.2026
+
+- Startseite für typische 14-Zoll-Geräte (1366 × 768 px) verdichtet; getestet ohne Scrollen.
+- Freundlicheres Design mit kleinen Bewegungen, Farbchips und Missionssymbolen.
+- Scrollpositionsfehler beseitigt: Antworten und Hilfen springen nicht mehr ungefragt nach oben.
+- Bei erfolgreichem Abschluss einer **ganzen Mission** startet ein sichtbarer 5-Sekunden-Countdown; anschließend wechselt der Kurs automatisch weiter. Bei der letzten Mission wird die Ergebnisanzeige geöffnet.
+- Mit „Jetzt weiter“ kann der Wechsel sofort ausgelöst, mit „Hier bleiben“ abgebrochen werden. Ein Wechsel über die Missionsnavigation scrollt gezielt zur Aufgabenkarte.
+- Die Quiz-Missionen 1, 2 und 5 gelten erst nach fachlich korrekten Antworten als abgeschlossen. Die reale Partnerübung in Mission 5 muss zusätzlich bestätigt werden.
+- Bestehende Datenbank, Kurscodes und Ergebnisformate sind unverändert.
+- Offline-Browsertest: 6 von 6 Missionen, 100/100 Punkte und automatischer Missionswechsel erfolgreich.
+
+---
+
 # EKGHo InformatikWerkstatt – Mission Winkeralphabet (Version 1.0)
 
-**Stand 29.11.2026:** Online-Fassung mit Supabase-Konfiguration; SQL-Schema im bestehenden Projekt eingerichtet. Die Website und das Lehrkräfte-Dashboard müssen vor dem Einsatz mit echten Schülerdaten auf realen Geräten getestet und schulisch freigegeben werden. In der ZIP sind **keine echten Schülerdaten** enthalten. Die vorhandene TechnikWerkstatt wurde nicht verändert.
+**Status dieser ZIP:** funktionsfähige Schülerversion im lokalen Testmodus; die Cloud-Integration und das Lehrkräfte-Dashboard sind fertig implementiert, müssen aber durch Installation des SQL-Schemas und Aktivierung der Cloud-Konfiguration freigeschaltet werden. In der ZIP sind **keine echten Schülerdaten** enthalten. Die vorhandene TechnikWerkstatt wurde nicht verändert.
 
 ## Inhalt
 
