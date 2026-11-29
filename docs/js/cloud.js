@@ -30,6 +30,11 @@ case 'teacher/rotate':return rpc('tw_rotate_code',{p_course:course});
 case 'teacher/close':return rpc('tw_set_open',{p_course:course,p_open:data.open});
 case 'teacher/deleteCourse':return rpc('tw_delete_course',{p_course:course});
 case 'teacher/students':{const q=await questions();if(!course)return {students:[],questions:q};const r=await rest('tw_students?select=id,name,state,revision,updated_at,lab_variant&course_id=eq.'+encodeURIComponent(course)+'&order=name.asc,id.asc&limit=1000');return {students:r.map(x=>({...x,updated:Date.parse(x.updated_at)/1000,metrics:metrics(x.state,q)})),questions:q}}
+case 'teacher/grades':return rpc('tw_grade_list',{p_course:course});
+case 'teacher/weights':return rpc('tw_grade_weights',{p_course:course,p_weights:data.weights,p_version:data.version});
+case 'teacher/gradeSave':return rpc('tw_grade_save',{p_course:course,p_student:data.id,p_manual:data.manual,p_model:data.model,p_feedback:data.feedback,p_revision:data.revision,p_settings:data.settings,p_version:data.version,p_publish:data.publish});
+case 'teacher/gradeWithdraw':return rpc('tw_grade_withdraw',{p_course:course,p_student:data.id,p_version:data.version});
+case 'student/grade':return rpc('tw_grade_my');
 case 'teacher/delete':return rpc('tw_delete_student',{p_id:data.id,p_course:course});
 case 'teacher/logout':return logout();
 default:throw error('Unbekannte Schnittstelle.',404)}};
