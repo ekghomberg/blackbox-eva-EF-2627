@@ -153,5 +153,11 @@ function setup(){ $('#welcomeAlphabet').innerHTML=alphabetHtml();$('#alphabetDoc
 let lastInteraction=Date.now();['click','keydown','pointerdown'].forEach(evt=>document.addEventListener(evt,()=>lastInteraction=Date.now(),{passive:true}));setInterval(()=>{if(!student||!state||document.hidden||Date.now()-lastInteraction>90000)return;state.activeSeconds=(state.activeSeconds||0)+15;if(state.activeSeconds%60===0)persist();},15000);
 window.addEventListener('beforeunload',()=>{if(student&&state)saveLocal();});
 document.addEventListener('visibilitychange',()=>{if(student&&state&&document.hidden){state.tabInterruptions=Math.min(999,(state.tabInterruptions||0)+1);saveLocal();}});
-setup();await initializeCloud();
+setup();
+const directRole = new URLSearchParams(location.search).get('rolle');
+if (directRole === 'lehrer' || directRole === 'schueler') {
+  document.body.dataset.directRole = directRole;
+  $(directRole === 'lehrer' ? '#teacherTab' : '#studentTab').click();
+}
+await initializeCloud();
 export {RAW,DIRS,expected,key,pointsOf,VARIANTS,WORDS,signalSvg};
