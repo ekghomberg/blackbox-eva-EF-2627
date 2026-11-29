@@ -25,7 +25,7 @@ case 'student/save':return rpc('tw_save',{p_state:data.state,p_revision:data.rev
 case 'student/logout':return logout();
 case 'teacher/login':{await sign('token?grant_type=password',{email:data.email,password:data.password});try{await rpc('tw_my_courses')}catch(e){await logout().catch(()=>store(null));throw e}return {ok:true}}
 case 'teacher/courses':return rpc('tw_my_courses');
-case 'teacher/create':return rpc('tw_create_course',{p_title:data.title});
+case 'teacher/create':return rpc('tw_create_course_v70',{p_title:data.title,p_module:data.module||'blackbox'});
 case 'teacher/rotate':return rpc('tw_rotate_code',{p_course:course});
 case 'teacher/close':return rpc('tw_set_open',{p_course:course,p_open:data.open});
 case 'teacher/deleteCourse':return rpc('tw_delete_course',{p_course:course});
@@ -35,6 +35,14 @@ case 'teacher/weights':return rpc('tw_grade_weights',{p_course:course,p_weights:
 case 'teacher/gradeSave':return rpc('tw_grade_save',{p_course:course,p_student:data.id,p_manual:data.manual,p_model:data.model,p_feedback:data.feedback,p_revision:data.revision,p_settings:data.settings,p_version:data.version,p_publish:data.publish});
 case 'teacher/gradeWithdraw':return rpc('tw_grade_withdraw',{p_course:course,p_student:data.id,p_version:data.version});
 case 'student/grade':return rpc('tw_grade_my');
+case 'student/module':return rpc('tw_student_module');
+case 'wp/detail':return rpc('tw_wp_detail',{p_student:data?.id||null});
+case 'wp/list':return rpc('tw_wp_list',{p_course:course});
+case 'wp/save':return rpc('tw_wp_save',{p_state:data.state,p_revision:data.revision});
+case 'wp/photoAdd':return rpc('tw_wp_photo_add',{p_phase:data.phase,p_caption:data.caption,p_jpeg:data.jpeg,p_revision:data.revision});
+case 'wp/photoDelete':return rpc('tw_wp_photo_delete',{p_photo:data.id,p_revision:data.revision});
+case 'wp/grade':return rpc('tw_wp_grade',{p_course:course,p_student:data.id,p_points:data.points,p_feedback:data.feedback,p_project_revision:data.projectRevision,p_revision:data.revision,p_publish:data.publish});
+case 'wp/withdraw':return rpc('tw_wp_withdraw',{p_course:course,p_student:data.id,p_revision:data.revision});
 case 'teacher/delete':return rpc('tw_delete_student',{p_id:data.id,p_course:course});
 case 'teacher/logout':return logout();
 default:throw error('Unbekannte Schnittstelle.',404)}};
