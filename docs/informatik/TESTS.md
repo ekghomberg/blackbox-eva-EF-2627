@@ -18,3 +18,13 @@
 - [ ] Gerätewechsel/Abmeldung löscht keine Cloud-Daten; keine automatische Übernahme nach gleichem Vornamen.
 - [ ] Beamer-Dateiauswahl ausschließlich für Lehrkraft.
 - [ ] Bestehende TechnikWerkstatt-Module unverändert.
+
+## Prüfergebnisse – Datenbank
+
+- PASS: Migration im bestehenden Projekt; 18 Schülerdatensätze und 1 Kurs; Prüfsumme über alle Bestandszeilen vor/nach Migration identisch.
+- PASS: Keine produktiven Morse-Ergebnisse oder Level-Freigaben angelegt. Standard Level 1 offen, Level 2 zu.
+- PASS: Punktegewichte ergeben genau 100, Morsecode SOS 7 korrekt, Grenzwerte aller Noten korrekt.
+- PASS: SQL-Integration mit ausschließlich temporären Testidentitäten und Rollback: gemeinsamer Join, Sperre des Direkt-RPC, Lehrkraftfreigabe, 24 Aufgaben inkl. 2 Fehlern/Überspringen/Hilfe, 97 Fachpunkte/225 XP, Doppelabgabe blockiert, Notenprivatsphäre/Freigabe, Sperre des Level-1-Speicherns, kursfremde Lehrkraft und Bestenliste blockiert.
+- PASS: anonyme Rolle ohne RPC-Ausführungsrecht, authentifizierte Rolle ohne direkten Lesezugriff auf neue Ergebnistabelle, alter privater Schema-Zugriff unverändert.
+- PASS: JS-Syntax und Referenzen der neuen statischen DOM-IDs geprüft.
+- OFFEN: Browser-/Gerätetests mit realen Supabase-Auth-Sitzungen und GitHub Pages Veröffentlichung. Das Video ist nicht enthalten; lokale Dateiauswahl vorhanden.
