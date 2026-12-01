@@ -39,13 +39,11 @@
 
 **Empfohlener Veröffentlichungsordner (ohne EF-Code zu überschreiben):**
 
-`ekghomberg/blackbox-eva-EF-2627/informatik/winkeralphabet/`
+`docs/informatik/winkeralphabet/` im bestehenden TechnikWerkstatt-Repository.
 
-Alle Dateien aus diesem ZIP einschließlich der Unterordner in diesen GitHub-Pfad hochladen. Im Repository müssen GitHub Pages und die `main`-Branch als Veröffentlichungsquelle bereits aktiviert sein. Die künftige URL ist dann üblicherweise:
+Alle Dateien einschließlich der Unterordner in diesen Pfad hochladen. Bei GitHub Pages mit Veröffentlichungsquelle `main` / `docs` erreicht man die Mission unter der veröffentlichten Werkstatt-Startadresse mit dem Zusatz `informatik/winkeralphabet/`. Die aktuelle Startadresse steht in den GitHub-Pages-Einstellungen. Interne Links bleiben auch bei einer Umbenennung des Repositorys relativ.
 
-`https://ekghomberg.github.io/blackbox-eva-EF-2627/informatik/winkeralphabet/`
-
-**Diese URL ist erst nach dem tatsächlichen Hochladen und Veröffentlichen erreichbar.** Wird GitHub Pages aus einem anderen Zweig/Unterordner veröffentlicht, die Pfadstruktur entsprechend anpassen. Im eigenen Schulportal kann anschließend auf die Unterseite verlinkt werden.
+**Die Seite ist erst nach erfolgreicher Veröffentlichung erreichbar.** Wird ein anderer Veröffentlichungsordner genutzt, die Pfadstruktur entsprechend anpassen. Im Schulportal anschließend die aktuelle veröffentlichte Unterseite verlinken.
 
 ## Sichere Cloud-Anbindung (noch auszuführen)
 
