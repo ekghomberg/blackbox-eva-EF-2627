@@ -23,10 +23,58 @@ window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.
 function photoCard(p,remove){const box=el('div',null,'photo-card'),im=el('img');im.alt=p.caption||'Werkstückfoto';im.src='data:image/jpeg;base64,'+p.jpeg;box.append(im,el('div',p.caption||'Ohne Beschreibung','small'));if(remove){const b=el('button','Foto löschen','secondary');b.onclick=()=>remove(p.id);box.append(b)}return box}
 function student(){
  let d=null,s=blank(),phase=0,timer=null,conflict=false,photoBusy=false;
+
  const key=()=> 'tw70:wp:'+d.id;
+ const dashboard=el('section',null,'station wp-dashboard');
+ dashboard.setAttribute('aria-label','Dein Projekt-Dashboard');
+ const heading=el('h2','Dein Projekt auf einen Blick');
+ const overview=el('p','','wp-overview');
+ const cards=el('div',null,'wp-status-grid');
+ const focus=el('div',null,'wp-focus');
+ dashboard.append(heading,overview,cards,focus);
+ $('workspace').prepend(dashboard);
+ const style=el('style');style.textContent=`
+.wp-dashboard .wp-overview{margin:0 0 10px;color:#42564d;font-size:14px}
+.wp-dashboard .wp-status-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.wp-dashboard .wp-step{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;white-space:normal;overflow-wrap:anywhere;min-height:64px;text-align:left;background:#f4f6f5;color:#34443d;border:1px solid #d5ded8;border-radius:9px;padding:8px;font-size:13px;font-weight:600;line-height:1.25}
+.wp-dashboard .wp-step small{font-size:11px;font-weight:500;line-height:1.3}
+.wp-dashboard .wp-step[data-status="done"]{background:#e8f5eb;color:#195c39;border-color:#94c6a2}
+.wp-dashboard .wp-step[data-status="prepared"]{background:#fff7e2;color:#68480d;border-color:#e4ca85}
+.wp-dashboard .wp-step[aria-current="step"]{outline:2px solid #17634a;outline-offset:1px}
+.wp-dashboard .wp-focus{background:#eef5ef;border:1px solid #c9ded0;border-radius:9px;margin-top:10px;padding:10px 12px;color:#183d2e;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wp-dashboard .wp-focus strong{display:block;font-size:15px}.wp-dashboard .wp-focus p{margin:4px 0;font-size:13px;line-height:1.45}
+.wp-dashboard .wp-focus button{margin-left:auto;white-space:normal}
+@media(max-width:900px){.wp-dashboard .wp-status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.wp-dashboard .wp-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-dashboard .wp-focus button{margin-left:0;width:100%}}
+`;document.head.append(style);
+ function goToPhase(i){phase=i;draw();$('phaseTitle').scrollIntoView({block:'start',behavior:'smooth'})}
+ function renderDashboard(){
+   const n=done(s),hasSketch=d.photos.some(p=>/skizze|zeichnung|konstruktion/i.test(p.caption||'')||p.phase===1),hasMaterial=!!s.notes[2].trim()||d.photos.some(p=>p.phase===2||/materialliste/i.test(p.caption||''));
+   overview.textContent=n+' von 6 Phasen abgeschlossen · '+(6-n)+' offen. Hinterlegte Entwürfe sind vorbereitet, aber noch nicht automatisch abgeschlossen.';
+   cards.replaceChildren();
+   for(let i=0;i<6;i++){
+     const prepared=!!s.notes[i].trim()||d.photos.some(p=>p.phase===i),b=el('button',null,'wp-step');
+     b.type='button';b.dataset.status=s.done[i]?'done':prepared?'prepared':'open';if(i===phase)b.setAttribute('aria-current','step');
+     b.append(el('span',(i+1)+'. '+phases[i]),el('small',s.done[i]?'✓ Abgeschlossen':prepared?'● Vorbereitet / prüfen':'○ Noch offen'));b.onclick=()=>goToPhase(i);cards.append(b);
+   }
+   const copy=el('div');let next=s.done.findIndex(v=>!v);
+   if(n===6){copy.append(el('strong','Alle sechs Phasen als abgeschlossen markiert'),el('p','Prüfe deine Dokumentation und besprich das Ergebnis mit deiner Lehrkraft.'));focus.replaceChildren(copy);return}
+   let lines=[];
+   if(!s.title.trim())lines.push('Projektidee und Titel festlegen.');
+   if(!hasSketch&&!s.done[1])lines.push('Beschriftete Skizze mit Maßen erstellen oder als Foto hinzufügen.');
+   if(!hasMaterial)lines.push('Materialliste mit Mengen und Maßen erstellen.');
+   if(!s.done[2]){lines.push('Materialliste mit der Sammlung im Technikraum abgleichen: vorhanden / fehlt / unklar. Mengen, Maße und passende Bauteile ergänzen. Fehlendes mit der Lehrkraft absprechen.');next=hasMaterial?2:(!s.title.trim()?0:2)}
+   else if(!s.done[1])next=1;
+   if(/solarauto/i.test(s.title+' '+s.type)&&!s.done[2])lines.push('Beim Solarauto besonders Räder, Achsen, Chassis und Antrieb prüfen.');
+   if(/klimagerät|heiz|thermo/i.test(s.title+' '+s.type)&&!s.done[3])lines.push('Wärmequelle, Stromversorgung und Sicherheit vor dem Bau mit der Lehrkraft klären.');
+   if(!lines.length)lines.push(tasks[next]);
+   copy.append(el('strong','Dein nächster Auftrag'),...lines.map(t=>el('p',t)));
+   const action=el('button','Weiter zu '+phases[next]);action.type='button';action.onclick=()=>goToPhase(next);focus.replaceChildren(copy,action);
+ }
+
  function cache(){try{localStorage.setItem(key(),JSON.stringify({state:s,revision:d.revision,dirty}));return true}catch{return false}}
- function progress(){const n=done(s);$('progress').textContent=n+' / 6 Phasen abgeschlossen';$('bar').style.width=n/6*100+'%';for(const [i,b] of [...$('phases').children].entries()){b.textContent=(s.done[i]?'✓ ':('0'+(i+1)+' · '))+phases[i];b.setAttribute('aria-pressed',String(i===phase))}}
- function draw(){ $('title').value=s.title;$('type').value=s.type;$('phaseTitle').textContent=(phase+1)+' · '+phases[phase];$('phaseTask').textContent=tasks[phase];$('notes').value=s.notes[phase];$('done').checked=s.done[phase];$('photos').replaceChildren(...d.photos.filter(p=>p.phase===phase).map(p=>photoCard(p,removePhoto)));progress();grade();}
+ function progress(){const n=done(s);$('progress').textContent=n+' / 6 Phasen abgeschlossen';$('bar').style.width=n/6*100+'%';for(const [i,b] of [...$('phases').children].entries()){b.textContent=(s.done[i]?'✓ ':('0'+(i+1)+' · '))+phases[i];b.setAttribute('aria-pressed',String(i===phase))}renderDashboard()}
+ function draw(){ $('title').value=s.title;if(s.type&&![...$('type').options].some(o=>o.value===s.type))$('type').append(new Option(s.type,s.type));$('type').value=s.type;$('phaseTitle').textContent=(phase+1)+' · '+phases[phase];$('phaseTask').textContent=tasks[phase];$('notes').value=s.notes[phase];$('done').checked=s.done[phase];$('photos').replaceChildren(...d.photos.filter(p=>p.phase===phase).map(p=>photoCard(p,removePhoto)));progress();grade();}
  function grade(){const g=d.published;$('myGrade').textContent=g?g.total+'/100 Punkte · Note '+g.note+'\n'+g.feedback:'Noch nicht freigegeben.';$('myGrade').style.whiteSpace='pre-wrap'}
  function capture(){s.title=$('title').value;s.type=$('type').value;s.notes[phase]=$('notes').value;s.done[phase]=$('done').checked&&!!s.title.trim()&&!!s.notes[phase].trim();if(!s.title.trim())s.done.fill(false);$('done').checked=s.done[phase];dirty=true;const ok=cache();progress();msg((conflict?'Versionskonflikt · bitte Projektmappe sichern und neu laden':'Änderungen werden gespeichert …')+(ok?'':' · lokaler Zwischenspeicher nicht verfügbar'));clearTimeout(timer);timer=setTimeout(save,750)}
  async function save(){if(!d||conflict)return false;if(busy)return false;if(!dirty)return true;busy=true;const snapshot=JSON.parse(JSON.stringify(s));try{d.revision=await api('wp/save',{state:snapshot,revision:d.revision});dirty=JSON.stringify(snapshot)!==JSON.stringify(s);cache();msg(dirty?'Weitere Änderungen warten':'Gespeichert · '+new Date().toLocaleTimeString('de-DE'));return !dirty}catch(e){if(e.status===409)conflict=true;msg(e.message+' · Projektmappe lokal sichern');cache();return false}finally{busy=false;if(dirty&&!conflict){clearTimeout(timer);timer=setTimeout(save,5000)}}}
