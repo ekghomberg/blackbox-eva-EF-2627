@@ -26,6 +26,7 @@ case 'student/logout':return logout();
 case 'teacher/login':{await sign('token?grant_type=password',{email:data.email,password:data.password});try{await rpc('tw_my_courses')}catch(e){await logout().catch(()=>store(null));throw e}return {ok:true}}
 case 'teacher/courses':return rpc('tw_my_courses');
 case 'teacher/create':return rpc('tw_create_course_v70',{p_title:data.title,p_module:data.module||'blackbox'});
+case 'teacher/setCode':return rpc('tw_set_course_code',{p_course:course,p_code:data.code});
 case 'teacher/rotate':return rpc('tw_rotate_code',{p_course:course});
 case 'teacher/close':return rpc('tw_set_open',{p_course:course,p_open:data.open});
 case 'teacher/deleteCourse':return rpc('tw_delete_course',{p_course:course});

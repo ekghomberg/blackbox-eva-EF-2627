@@ -106,6 +106,14 @@ function teacher(){
  $('courseSelect').onchange=()=>{const id=$('courseSelect').value;if(!leave()){$('courseSelect').value=course.id;return}select(id)};
  $('create').onsubmit=e=>{e.preventDefault();if(!leave())return;action(async()=>{const c=await api('teacher/create',{title:$('courseName').value,module:$('module').value});$('courseName').value='';dirty=false;await load(c.id)})};
  $('copyCode').onclick=()=>action(async()=>{await navigator.clipboard.writeText(course.code.toUpperCase());msg('Kurscode kopiert.')});
+ $('editCode').onclick=()=>{
+  if(!course||!leave())return;
+  const code=prompt('Neuer Kurscode (6–24 Zeichen, Buchstaben, Zahlen oder Bindestriche). Der bisherige Code gilt danach nicht mehr.',course.code.toUpperCase());
+  if(code===null||code.trim().toLowerCase()===course.code)return;
+  if(!/^[a-z0-9][a-z0-9-]{4,22}[a-z0-9]$/i.test(code.trim())){msg('Bitte 6–24 Buchstaben, Zahlen oder Bindestriche eingeben. Der Code muss mit einem Buchstaben oder einer Zahl beginnen und enden.');return}
+  const courseId=course.id;
+  action(async()=>{busy=true;try{await api('teacher/setCode',{code});}finally{busy=false}await load(courseId);msg('Kurscode geändert.')});
+ };
  $('rotate').onclick=()=>{if(leave()&&confirm('Kurscode erneuern?'))action(async()=>{await api('teacher/rotate',{});dirty=false;await load(course.id)})};
  $('close').onclick=()=>{if(leave())action(async()=>{await api('teacher/close',{open:!course.is_open});dirty=false;await load(course.id)})};
  $('deleteCourse').onclick=()=>{if(leave()&&confirm('Kurs und alle Projekte, Fotos und Bewertungen endgültig löschen?'))action(async()=>{await api('teacher/deleteCourse');dirty=false;await load()})};
