@@ -1,0 +1,20 @@
+# Abnahmecheckliste V2.0
+- [ ] Bestehende Level-1-Datensätze, Punkte, Revisionen, praktische Bewertungen vor/nach Migration identisch.
+- [ ] Bestehendes Schülergerät öffnet Hub ohne neuen Join, gleiche Auth-ID, gleiche Level-1-Punkte.
+- [ ] Neuer Testschüler meldet sich einmal an, Levelwechsel erzeugt keine neue Schüler-ID.
+- [ ] Level 2 bei neuem/bestehendem Kurs standardmäßig gesperrt; Direktlink und RPC blockiert.
+- [ ] Lehrer A kann Level des eigenen Kurses freigeben und schließen, Lehrer B nicht.
+- [ ] Level 1 bleibt unabhängig von Level 2 offen; gesperrtes Level 1 kann serverseitig keine Punkte speichern.
+- [ ] 24 Aufgaben in allen acht Missionen, Summe 100; korrekte Morse-Zuordnung A–Z/0–9.
+- [ ] Fehler zählen, Erstversuchspunkte unveränderbar; doppelte / verspätete Übermittlung kann keine doppelten Punkte erzeugen.
+- [ ] Hinweis senkt Spiel-XP; nach zwei Fehlern unterstützter Weiterweg.
+- [ ] Audio und visuelles Ersatzsignal funktionieren auf iPad/Safari und Chrome; keine schnellen Lichtblitze.
+- [ ] Reload und Levelwechsel setzen bei derselben Aufgabe fort; bei Netzfehler kein lokales Erfinden einer Bewertung.
+- [ ] Tresor nach 24 Aufgaben, Elite-Training ohne Fachpunkte und ohne Ranking-Farming.
+- [ ] Keine Note bei unvollständiger Bearbeitung; Grenzwerte 90/80/65/50/25 korrekt.
+- [ ] Notenfreigabe nur durch Kurslehrkraft; Schüler sehen ausschließlich eigene freigegebene Note.
+- [ ] Rangliste nur kursintern und ohne Namen, Noten, Schüler-IDs.
+- [ ] Live-Auswertung nach maximal einem Poll-Intervall im Normalbetrieb; CSV prüft Sonderzeichen/Formel-Injektion.
+- [ ] Gerätewechsel/Abmeldung löscht keine Cloud-Daten; keine automatische Übernahme nach gleichem Vornamen.
+- [ ] Beamer-Dateiauswahl ausschließlich für Lehrkraft.
+- [ ] Bestehende TechnikWerkstatt-Module unverändert.
