@@ -1,0 +1,89 @@
+'use strict';
+(() => {
+const $=id=>document.getElementById(id), storageKey='logic:q1-course';
+const login=$('loginPanel'), dashboard=$('dashboard'), status=$('loginStatus');
+let courseId=localStorage.getItem(storageKey)||'', data=null;
+const levels=[
+ {n:1,title:'Logikgatter',sub:'AND · OR · NOT · NAND · NOR · XOR · XNOR',href:'gatter.html',xp:0},
+ {n:2,title:'Schaltnetze',sub:'Anforderung · Wahrheitstabelle · Gleichung · Schaltung',href:'anwendung.html',xp:1},
+ {n:3,title:'KV-Diagramme',sub:'Operation Lockdown · Pakete · Minimierung',href:'lockdown/index.html',xp:2},
+ {n:4,title:'Flipflops & Speicher',sub:'RS · D-Flipflop · Zustandsautomaten',href:'speicher.html',xp:3}
+];
+function say(el,msg,kind){el.textContent=msg;el.className='status'+(kind?' '+kind:'')}
+function noteLabel(points){return ['6','5−','5','5+','4−','4','4+','3−','3','3+','2−','2','2+','1−','1','1+'][Number(points)]||'—'}
+function renderLevels(){
+ const root=$('levelCards');root.replaceChildren();
+ levels.forEach(l=>{
+  const unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
+  a.className='card cardlink';if(unlocked)a.href=l.href;
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(unlocked?' · FREI':' · GESPERRT');a.append(tag);
+  const title=document.createElement('h3');title.textContent=l.title;a.append(title);
+  const text=document.createElement('p');text.className='muted';text.textContent=l.sub;a.append(text);
+  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?'Training öffnen':'Freigabe durch Lehrkraft erforderlich';a.append(push);root.append(a);
+ });
+}
+function renderLessons(){
+ const root=$('lessons');root.replaceChildren();
+ const lessons=data.lessons||[], available=lessons.filter(l=>l.open&&(data.levels||[]).includes(l.level));
+ if(!available.length){const p=document.createElement('p');p.className='muted';p.textContent='Zurzeit ist keine bewertete Mission geöffnet. Deine Lehrkraft gibt sie hier frei.';root.append(p);return}
+ available.forEach(l=>{
+  const card=document.createElement('article');card.className='card';
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.level;card.append(tag);
+  const h=document.createElement('h3');h.textContent=l.title;card.append(h);
+  const meta=document.createElement('p');meta.className='muted';meta.textContent=(l.date?new Date(l.date+'T12:00:00').toLocaleDateString('de-DE')+' · ':'')+(l.published?'Note freigegeben · weitere Versuche geschlossen':'Versuche: '+(l.attempts||0)+' · beste vollständige Abgabe zählt');card.append(meta);
+  if(Array.isArray(l.competencies)&&l.competencies.length){const c=document.createElement('p');c.textContent=l.competencies.join(' · ');card.append(c)}
+  if(l.published){const done=document.createElement('strong');done.className='good';done.textContent='Bewertet · Ergebnis siehe Notenbereich';card.append(done)}else{const b=document.createElement('button');b.type='button';b.textContent=l.submitted?'Weiterer Versuch':'Mission starten';b.onclick=()=>location.href='assessment.html?lesson='+encodeURIComponent(l.id);card.append(b)}root.append(card);
+ });
+}
+function renderGrades(){
+ const root=$('grades');root.replaceChildren();const arr=data.grades||[];
+ if(!arr.length){const p=document.createElement('p');p.className='muted';p.textContent='Noch keine Note freigegeben.';root.append(p);return}
+ const table=document.createElement('div');table.className='tablewrap';const t=document.createElement('table');t.className='data';
+ const head=t.insertRow();['Mission','Level','Note','Rückmeldung'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});
+ arr.forEach(g=>{const tr=t.insertRow();[g.lesson,'Level 0'+g.level,noteLabel(g.grade),g.feedback||''].forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i===2){td.className='good';td.style.fontWeight='900';td.style.fontSize='1.25rem'}})});
+ table.append(t);root.append(table);
+}
+async function loadChallenge(){
+ const root=$('challengeBox');root.replaceChildren();
+ for(const level of data.levels||[]){
+  for(let station=0;station<5;station++){
+   const q=await window.TW.api('logic/xpQuestion',{level,station,course:courseId});
+   if(q.done)continue;
+   const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+level+' · '+(['Discover','Training','Challenge','Deep Dive','Boss Mission'][station])+' · '+q.xp+' XP';
+   const h=document.createElement('h3');h.textContent=q.question;
+   root.append(tag,h);
+   (q.choices||[]).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId});if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);return}const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
+   const hint=document.createElement('p');hint.className='muted';hint.textContent=station<3?'Kernpfad':'Wahlmission · freiwillige Vertiefung';root.append(hint);return;
+  }
+ }
+ const done=document.createElement('p');done.className='good';done.textContent='Alle Lernmissionen der freigeschalteten Level sind abgeschlossen. Du kannst deine Simulationen weiter trainieren.';root.append(done);
+}
+function render(){
+ $('welcome').textContent='Willkommen, '+data.student.name;
+ $('courseTitle').textContent=data.course.title+' · Kurscode '+data.course.code;
+ $('xpTotal').textContent=String(data.xp||0);
+ const max=Math.max(1,(data.levels||[]).length*800),pct=Math.min(100,(data.xp||0)/max*100);
+ $('xpFill').style.width=pct+'%';$('xpCaption').textContent=(data.xp||0)+' / '+max+' Kurs-XP';
+ const badges=$('badges');badges.replaceChildren();
+ const earned=new Set(data.badges||[]);
+ [['Signalstarter',150],['Schaltungsprofi',500],['Logic-Champion',1200]].forEach(([name,threshold])=>{const b=document.createElement('span');b.className='badge'+(earned.has(name)?'':' locked');b.textContent=(earned.has(name)?'✦ ':'◇ ')+name+(earned.has(name)?'':' · '+threshold+' XP');badges.append(b)});
+ renderLessons();renderLevels();renderGrades();loadChallenge().catch(e=>{const p=document.createElement('p');p.className='bad';p.textContent='XP-Mission konnte nicht geladen werden: '+(e.message||'Verbindung fehlgeschlagen.');$('challengeBox').replaceChildren(p)});
+}
+async function refresh(){
+ if(!courseId||!window.TW.cloud.hasSession()){login.classList.remove('hidden');dashboard.classList.add('hidden');return}
+ try{data=await window.TW.api('logic/studentDashboard',{course:courseId});login.classList.add('hidden');dashboard.classList.remove('hidden');render()}
+ catch(e){if(e.status===401||e.status===403||String(e.message).includes('NOT_JOINED')){courseId='';localStorage.removeItem(storageKey);login.classList.remove('hidden');dashboard.classList.add('hidden');say(status,'Melde dich bitte mit deinem Vornamen und dem Kurscode an.','')}else say(status,e.message||'Deine Daten konnten nicht geladen werden.','error')}
+}
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('joinButton');button.disabled=true;say(status,'Anmeldung wird geprüft …');
+ try{
+  const result=await window.TW.api('logic/join',{name:$('studentName').value.trim(),code:$('courseCode').value.trim().toUpperCase()});
+  if(!result||!result.ok){say(status,result?.message||'Kurscode oder Vorname stimmt nicht.','error');return}
+  courseId=result.course.id;localStorage.setItem(storageKey,courseId);say(status,'Du bist im Kurs.','success');await refresh()
+ }catch(err){say(status,err.message||'Anmeldung fehlgeschlagen. Prüfe deine Verbindung.','error')}
+ finally{button.disabled=false}
+});
+$('logoutButton').addEventListener('click',async()=>{try{await window.TW.api('student/logout')}catch{}courseId='';localStorage.removeItem(storageKey);dashboard.classList.add('hidden');login.classList.remove('hidden');say(status,'Du wurdest abgemeldet.','success')});
+if(new URLSearchParams(location.search).get('login')==='1')say(status,'Melde dich an, um das angeforderte Level zu öffnen.');
+refresh();
+})();

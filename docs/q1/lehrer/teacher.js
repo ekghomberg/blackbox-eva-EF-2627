@@ -1,0 +1,132 @@
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id),loginPanel=$('loginPanel'),app=$('teacherApp');
+let courses=[],course=null,overview=null,reviewContext=null,detail=null;
+const notes=['6','5−','5','5+','4−','4','4+','3−','3','3+','2−','2','2+','1−','1','1+'];
+function say(id,msg,kind){const n=$(id);n.textContent=msg;n.className='status'+(kind?' '+kind:'')}
+function noteLabel(n){return notes[Number(n)]||'—'}
+function makeLevelChecks(){
+ const root=$('levelChecks');root.replaceChildren();
+ [1,2,3,4].forEach(n=>{const label=document.createElement('label');label.className='choice';label.style.flex='0 0 auto';const input=document.createElement('input');input.type='checkbox';input.value=n;input.name='levels';input.checked=n<4;label.append(input,document.createTextNode('Level '+n));root.append(label)});
+}
+function currentLevels(){return Array.from(document.querySelectorAll('input[name=levels]:checked')).map(x=>Number(x.value))}
+function fillCourse(){
+ if(!course)return;
+ $('courseCode').value=course.code||'';$('courseOpen').checked=!!course.open;
+ document.querySelectorAll('input[name=levels]').forEach(x=>x.checked=(course.levels||[]).includes(Number(x.value)));
+ window.TW.cloud.setCourse(course.id);loadOverview();
+}
+async function loadCourses(chooseId){
+ courses=await window.TW.api('logic/courses');const select=$('courseSelect');select.replaceChildren();
+ if(!Array.isArray(courses)||!courses.length){course=null;app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
+ courses.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.code;select.append(o)});
+ course=courses.find(c=>c.id===chooseId)||courses[0];select.value=course.id;fillCourse();
+ loginPanel.classList.add('hidden');app.classList.remove('hidden');
+}
+function renderLessons(){
+ const root=$('lessonsList');root.replaceChildren();
+ (overview?.lessons||[]).forEach(l=>{
+  const card=document.createElement('article');card.className='card';
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.level+(l.open?' · OFFEN':' · GESCHLOSSEN');card.append(tag);
+  const h=document.createElement('h3');h.textContent=l.title;card.append(h);
+  const meta=document.createElement('p');meta.className='muted';meta.textContent=(l.date?new Date(l.date+'T12:00:00').toLocaleDateString('de-DE')+' · ':'')+'Gewichtung '+l.weight+' · '+(l.competencies||[]).join(' · ');card.append(meta);
+  const b=document.createElement('button');b.type='button';b.className=l.open?'quiet':'';b.textContent=l.open?'Stunde schließen':'Stunde starten';b.onclick=async()=>{b.disabled=true;try{await window.TW.api('logic/lessonOpen',{lesson:l.id,open:!l.open});await loadOverview()}catch(e){say('overviewStatus',e.message||'Status konnte nicht geändert werden.','error')}finally{b.disabled=false}};card.append(b);root.append(card);
+ });
+ if(!(overview?.lessons||[]).length){const p=document.createElement('p');p.className='muted';p.textContent='Noch keine Unterrichtsstunde angelegt.';root.append(p)}
+}
+function openReview(row){
+ reviewContext=row;
+ return window.TW.api('logic/attemptDetail',{lesson:row.lesson,student:row.student}).then(d=>{detail=d;showReview(row,d)}).catch(e=>say('overviewStatus',e.message||'Abgabe konnte nicht geladen werden.','error'));
+}
+function answerLabel(task,value){
+ if(value===undefined||value===null)return '—';
+ if(task.type==='choice'){
+  const c=(task.choices||[]).find(x=>(typeof x==='string'?x:x.id)===value);
+  return c?(typeof c==='string'?c:c.label):String(value);
+ }
+ if(task.type==='vector'||task.type==='kv')return String(value).split('').join(' ');
+ if(task.type==='packages')return Array.isArray(value)?value.join(', '):'—';
+ if(task.type==='circuit')return JSON.stringify(value);
+ return String(value);
+}
+function showReview(row,d){
+ $('reviewPanel').classList.remove('hidden');$('reviewTitle').textContent=d.student.name+' · '+d.lesson.title;
+ const root=$('attemptDetails');root.replaceChildren();
+ (d.attempts||[]).forEach(a=>{
+  const card=document.createElement('article');card.className='card';card.style.margin='12px 0';
+  const h=document.createElement('h3');h.textContent='Versuch '+a.attempt+' · '+(a.score===null?'Noch nicht abgegeben':a.score+' %');card.append(h);
+  if(a.submitted_at){const p=document.createElement('p');p.className='muted';p.textContent='Abgegeben: '+new Date(a.submitted_at).toLocaleString('de-DE');card.append(p)}
+  (a.items||[]).forEach(task=>{
+   const line=document.createElement('div');line.className='task';
+   const q=document.createElement('strong');q.textContent=task.title||'Aufgabe';line.append(q);
+   const p=document.createElement('p');p.textContent=task.prompt||'';line.append(p);
+   const studentAnswer=answerLabel(task,a.answers?.[task.id]??(task.id==='packages'?a.answers?.packages:task.id==='circuit'?a.answers?.circuit:null));
+   let key=a.answer_key?.[task.id];
+   if(task.id==='packages')key=a.answer_key?.packages;
+   const good=answerLabel(task,key);
+   const av=document.createElement('p');av.textContent='Antwort: '+studentAnswer;line.append(av);
+   if(a.score!==null){const k=document.createElement('p');k.className='muted';k.textContent='Lösungsschlüssel: '+good;line.append(k)}
+   card.append(line);
+  });
+  root.append(card);
+ });
+ const history=$('history');history.replaceChildren();
+ const h=document.createElement('h3');h.textContent='Notenhistorie';history.append(h);
+ if(!(d.history||[]).length){history.append(document.createTextNode('Noch keine Bewertung gespeichert.'))}
+ else (d.history||[]).forEach(item=>{const p=document.createElement('p');p.className='muted';p.textContent=new Date(item.changed).toLocaleString('de-DE')+' · '+noteLabel(item.new_grade)+' · '+(item.published?'freigegeben':'Entwurf')+(item.feedback?' · '+item.feedback:'');history.append(p)});
+ const select=$('gradeSelect');select.replaceChildren();notes.forEach((name,points)=>{const o=document.createElement('option');o.value=points;o.textContent='Note '+name+' · '+points+' Punkte';select.append(o)});
+ const current=d.grade?.grade??row.suggestion??0;select.value=String(current);$('feedback').value=d.grade?.feedback||'';
+ $('withdrawGrade').classList.toggle('hidden',!d.grade?.published);
+ $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderResults(){
+ const root=$('resultTable');root.replaceChildren();
+ const students=overview?.students||[],lessons=overview?.lessons||[],results=overview?.results||[];
+ if(!students.length){const p=document.createElement('p');p.className='muted';p.textContent='Noch keine Schüler angemeldet. Teile den Kurscode LOGIC-Q1 nach deiner Freigabe.';root.append(p);return}
+ const table=document.createElement('table');table.className='data';
+ const head=table.insertRow();['Schüler/in',...lessons.map(l=>l.title),'XP separat'].forEach(v=>{const th=document.createElement('th');th.textContent=v;head.append(th)});
+ students.forEach(s=>{
+  const tr=table.insertRow(),name=tr.insertCell();name.textContent=s.name;
+  lessons.forEach(l=>{
+   const cell=tr.insertCell(),r=results.find(x=>x.student===s.id&&x.lesson===l.id);
+   if(!r||!r.attempts){cell.textContent='Offen · keine Abgabe';cell.className='muted';return}
+   const status=document.createElement('span');status.textContent=r.published?'Freigegeben':r.grade!==null?'Entwurf':'Prüfung offen';status.className=r.published?'good':'muted';cell.append(status);
+   const p=document.createElement('p');p.textContent='Versuche: '+r.attempts+' · Bestwert: '+r.best_score+' %';cell.append(p);
+   const g=document.createElement('p');g.textContent='Vorschlag '+noteLabel(r.suggestion)+(r.grade!==null?' · Note '+noteLabel(r.grade):'');g.style.fontWeight='800';cell.append(g);
+   const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent='Abgabe prüfen';b.onclick=()=>openReview(r);cell.append(b);
+  });
+  const xp=tr.insertCell();xp.textContent=(results.find(x=>x.student===s.id)?.xp||0)+' XP';
+ });
+ root.append(table);
+}
+async function loadOverview(){
+ if(!course)return;
+ try{overview=await window.TW.api('logic/overview',{course:course.id});renderLessons();renderResults();say('overviewStatus','Übersicht aktualisiert.','success')}
+ catch(e){say('overviewStatus',e.message||'Übersicht konnte nicht geladen werden.','error')}
+}
+async function saveReview(publish){
+ if(!reviewContext)return;
+ if(publish&&!window.confirm('Diese Note jetzt für den Schüler freigeben?'))return;
+ const grade=Number($('gradeSelect').value),feedback=$('feedback').value;
+ try{await window.TW.api('logic/review',{lesson:reviewContext.lesson,student:reviewContext.student,grade,publish,feedback});say('reviewStatus',publish?'Note gespeichert und freigegeben.':'Entwurf gespeichert.','success');await loadOverview();await openReview(reviewContext)}
+ catch(e){say('reviewStatus',e.message||'Bewertung konnte nicht gespeichert werden.','error')}
+}
+function exportCsv(){
+ const rows=overview?.results||[];if(!rows.length){say('overviewStatus','Noch keine Einträge zum Export.');return}
+ const fields=['Schüler/in','Mission','Level','Versuche','Bestwert Prozent','Notenvorschlag','Note','Freigabe','Rückmeldung','XP'];
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[fields.map(quote).join(';'),...rows.map(r=>[r.student_name,r.lesson_title,'Level 0'+r.level,r.attempts,r.best_score,noteLabel(r.suggestion),r.grade===null?'':noteLabel(r.grade),r.published?'Freigegeben':r.grade!==null?'Entwurf':'Offen',r.feedback,r.xp].map(quote).join(';'))];
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LogicWerkstatt_Kursuebersicht.csv';a.click();URL.revokeObjectURL(url);
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginButton');b.disabled=true;say('loginStatus','Anmeldung läuft …');try{await window.TW.api('teacher/login',{email:$('email').value.trim(),password:$('password').value});await loadCourses()}catch(err){say('loginStatus',err.message||'Anmeldung fehlgeschlagen.','error')}finally{b.disabled=false}});
+$('courseSelect').addEventListener('change',()=>{course=courses.find(c=>c.id===$('courseSelect').value)||null;fillCourse()});
+$('settingsForm').addEventListener('submit',async e=>{e.preventDefault();if(!course)return;const b=e.submitter;b.disabled=true;say('settingsStatus','Speichern …');try{await window.TW.api('logic/manage',{course:course.id,code:$('courseCode').value.trim(),levels:currentLevels(),open:$('courseOpen').checked});await loadCourses(course.id);say('settingsStatus','Kurs gespeichert.','success')}catch(err){say('settingsStatus',err.message||'Kurs konnte nicht gespeichert werden.','error')}finally{b.disabled=false}});
+$('createCourseForm').addEventListener('submit',async e=>{e.preventDefault();try{await window.TW.api('logic/createCourse',{title:$('newTitle').value.trim(),code:$('newCode').value.trim()});$('newTitle').value='';$('newCode').value='';await loadCourses();say('overviewStatus','Kurs angelegt.','success')}catch(err){say('overviewStatus',err.message||'Kurs konnte nicht angelegt werden.','error')}});
+$('lessonForm').addEventListener('submit',async e=>{e.preventDefault();if(!course)return;const b=e.submitter;b.disabled=true;say('lessonStatus','Stunde wird angelegt …');try{const competencies=$('competencies').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12);await window.TW.api('logic/createLesson',{course:course.id,title:$('lessonTitle').value.trim(),date:$('lessonDate').value||null,level:Number($('lessonLevel').value),competencies,weight:Number($('lessonWeight').value||1)});$('lessonTitle').value='';await loadOverview();say('lessonStatus','Stunde angelegt. Öffne sie, wenn die Klasse starten soll.','success')}catch(err){say('lessonStatus',err.message||'Stunde konnte nicht angelegt werden.','error')}finally{b.disabled=false}});
+$('refreshButton').onclick=loadOverview;$('exportButton').onclick=exportCsv;$('closeReview').onclick=()=>{$('reviewPanel').classList.add('hidden');reviewContext=null};
+$('saveDraft').onclick=()=>saveReview(false);$('publishGrade').onclick=()=>saveReview(true);$('withdrawGrade').onclick=async()=>{if(!reviewContext||!window.confirm('Freigabe dieser Note zurücknehmen?'))return;await saveReview(false)};
+$('logoutButton').onclick=async()=>{try{await window.TW.api('teacher/logout')}catch{}app.classList.add('hidden');loginPanel.classList.remove('hidden');$('password').value=''};
+makeLevelChecks();
+const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('lessonDate').value=d.toISOString().slice(0,10);
+if(window.TW.cloud.hasSession())loadCourses().catch(e=>say('loginStatus',e.message||'Sitzung abgelaufen.','error'));
+})();
