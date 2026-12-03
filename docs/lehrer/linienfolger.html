@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153b32">
+  <title>Linienfolger-Freigabe · TechnikWerkstatt</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/linienfolger.css?v=1.0">
+</head>
+<body class="lf-page">
+  <header class="lf-top">
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="logo" aria-hidden="true">▣</span><span>TechnikWerkstatt <small>· Lehrkräfte</small></span></a>
+      <div class="lf-top-actions"><a class="secondary" href="index.html">Zum Bewertungsbuch</a><button class="secondary" id="logout" type="button" hidden>Abmelden</button></div>
+    </div>
+  </header>
+  <section class="lf-hero">
+    <div class="wrap lf-hero-inner">
+      <div><div class="lf-kicker">Lehrkräftebereich · manuelle Entscheidung</div><h1>Linienfolger-Freigabe</h1><p>Prüfe die Lernmissionen und den Sicherheitscheck. Der praktische Bau wird erst nach deiner Freigabe für die jeweilige Person sichtbar.</p></div>
+      <div class="lf-safety-note"><strong>Freigabehinweis</strong><br>Das Freigabefeld wird separat vom Blackbox-Lernstand gespeichert. Blackbox-Ergebnisse und Bewertungen werden nicht verändert.</div>
+    </div>
+  </section>
+  <main class="lf-wrap">
+    <section class="lf-gate" id="teacherLogin">
+      <h2>Lehrkraft anmelden</h2>
+      <form id="teacherForm">
+        <label class="field" for="email">E-Mail-Adresse</label>
+        <input class="formfield" id="email" type="email" required autocomplete="username">
+        <label class="field" for="password">Lehrkraft-Passwort</label>
+        <input class="formfield" id="password" type="password" required autocomplete="current-password">
+        <button type="submit">Anmelden</button>
+      </form>
+      <p id="loginStatus" role="status"></p>
+    </section>
+
+    <section id="dashboard" class="lf-hidden">
+      <section class="lf-teacher-card" style="padding:20px">
+        <div class="lf-teacher-tools">
+          <div><h2 style="margin:.1rem 0">EF-Technik-Kurs auswählen</h2><p class="lf-small">Nur Kurse mit dem Modul EVA &amp; Blackbox erscheinen hier.</p></div>
+          <div class="lf-course-picker" id="courses"></div>
+        </div>
+        <p id="courseInfo" class="lf-small" role="status">Bitte einen Kurs auswählen.</p>
+      </section>
+
+      <section class="lf-teacher-card" style="padding:20px;margin-top:18px">
+        <div class="lf-teacher-tools"><div><h2 style="margin:.1rem 0">Lernstände und Bauzugänge</h2><p class="lf-small">Öffne eine Person, prüfe Antworten und Erklärung, dann gib den Bau frei oder ziehe die Freigabe zurück.</p></div><button class="secondary" id="refresh" type="button">Aktualisieren</button></div>
+        <p id="teacherStatus" class="notice" role="status"></p>
+        <div class="lf-table-wrap">
+          <table class="lf-teacher-table">
+            <thead><tr><th>Schüler:in</th><th>Missionen</th><th>Prüfung</th><th>Praxisbau</th><th>Aktion</th></tr></thead>
+            <tbody id="students"><tr><td colspan="5">Noch keine Daten geladen.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="lf-teacher-card" id="studentDetail" hidden style="padding:20px;margin-top:18px">
+        <div class="lf-teacher-tools"><div><h2 id="detailTitle" style="margin:.1rem 0"></h2><p id="detailSummary" class="lf-small"></p></div><button class="secondary" id="closeDetail" type="button">Schließen</button></div>
+        <div id="detailBody"></div>
+        <div class="lf-lesson-actions"><button id="releaseButton" type="button" disabled>Praxisprojekt freigeben</button><button class="secondary" id="withdrawButton" type="button" hidden>Freigabe zurückziehen</button></div>
+        <p id="detailStatus" class="lf-small" role="status"></p>
+      </section>
+    </section>
+  </main>
+  <footer class="wrap lf-small">TechnikWerkstatt · EKGHo · EF Lernpfad</footer>
+  <script src="../js/common.js?v=5.3" defer></script>
+  <script src="../js/cloud-config.js" defer></script>
+  <script src="../js/cloud.js?v=7.1" defer></script>
+  <script src="../js/linefollower-teacher.js?v=1.0" defer></script>
+</body>
+</html>

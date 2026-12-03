@@ -1,0 +1,110 @@
+{
+  "title": "Mission Linienfolger",
+  "passScore": 3,
+  "levels": [
+    {
+      "id": 1,
+      "title": "Blackbox-Scan",
+      "tag": "System erkennen",
+      "intro": "Ein kleiner Roboter soll einer dunklen Spur auf hellem Untergrund folgen. Schau zuerst nur auf das, was von außen erkennbar ist: Welche Eingaben nimmt er auf und was gibt er aus?",
+      "mission": "Ordne die Beobachtungen dem technischen System zu. Die inneren Vorgänge bleiben zunächst die Blackbox.",
+      "questions": [
+        {"q":"Welche Information muss der Linienfolger aufnehmen?","choices":["Den Kontrast zwischen Spur und Untergrund","Die Raumtemperatur","Die Lautstärke der Räder","Die Farbe der Batterie"],"correct":0,"hint":"Denk an das, was der Sensor direkt unter dem Fahrzeug wahrnehmen kann.","why":"Der Sensor erfasst einen Unterschied zwischen Spur und Untergrund."},
+        {"q":"Was ist eine passende Ausgangsgröße des Systems?","choices":["Die Helligkeit des Raumes","Die Bewegung der Antriebsräder","Die Spannung der Batterie","Die Breite der schwarzen Linie"],"correct":1,"hint":"Was kann man außen am fahrenden Roboter beobachten?","why":"Als Ausgabe verändert der Linienfolger seine Bewegung, zum Beispiel die Drehzahl der Räder."},
+        {"q":"Welche Blackbox-Beschreibung passt am besten?","choices":["Spurkontrast hinein, Motorbewegung heraus","Motorbewegung hinein, Spurfarbe heraus","Batterie hinein, Sensordaten heraus","Radgröße hinein, Temperatur heraus"],"correct":0,"hint":"Eine Blackbox beschreibt zuerst Eingänge und Ausgänge.","why":"Die Spur liefert Information. Das System verarbeitet sie und steuert damit die Bewegung."},
+        {"q":"Welche drei Teile könnten sich im Inneren befinden?","choices":["Sensor, Steuerung und Motor","Nur Räder, Farbe und Klebstoff","Tastatur, Bildschirm und Lautsprecher","Wasserpumpe, Filter und Tank"],"correct":0,"hint":"Der Roboter muss wahrnehmen, entscheiden und eine Bewegung ausführen.","why":"Sensor, Steuerung und Motor bilden eine plausible Wirkungskette."}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Stromkreis-Start",
+      "tag": "U, I und R",
+      "intro": "Elektronische Bauteile funktionieren nur, wenn die Energiequelle, die Leitungen und die Bauteile einen geschlossenen Stromkreis bilden. Spannung, Stromstärke und Widerstand beschreiben unterschiedliche Eigenschaften des Stromkreises.",
+      "mission": "Prüfe die Grundideen, die du später beim Lesen des Linienfolger-Schaltplans brauchst.",
+      "questions": [
+        {"q":"Wann kann in einem einfachen Stromkreis dauerhaft Strom fließen?","choices":["Wenn der Stromkreis geschlossen ist","Wenn eine Leitung lose danebenliegt","Wenn die Batterie entfernt wurde","Wenn ein Bauteil keinen Kontakt hat"],"correct":0,"hint":"Der Strom braucht einen durchgehenden Weg vom Plus- zum Minuspol.","why":"Ein geschlossener Stromkreis ermöglicht einen durchgehenden Stromfluss."},
+        {"q":"Was beschreibt die Spannung U?","choices":["Den elektrischen Antrieb zwischen zwei Punkten","Die Anzahl der Räder","Die Länge des Kabels","Die Farbe einer LED"],"correct":0,"hint":"Die Spannung wird zwischen zwei Punkten gemessen.","why":"Spannung ist die elektrische Potentialdifferenz und wird in Volt angegeben."},
+        {"q":"Wie wird die Stromstärke mit einem Multimeter gemessen?","choices":["In Reihe im Stromkreis","Parallel zum Bauteil","Ohne Verbindung zum Stromkreis","Nur am ausgeschalteten Gerät"],"correct":0,"hint":"Für die Strommessung muss der Strom durch das Messgerät fließen.","why":"Das Amperemeter wird in Reihe geschaltet."},
+        {"q":"Welche Beziehung gilt für einen ohmschen Widerstand?","choices":["U = R · I","U = R + I","I = U · R","R = U · I"],"correct":0,"hint":"Spannung ist Widerstand mal Stromstärke.","why":"Das Ohmsche Gesetz lautet U = R · I."}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "LED mit Schutz",
+      "tag": "Diode und Widerstand",
+      "intro": "Eine LED lässt Strom hauptsächlich in einer Richtung durch. Ein Vorwiderstand begrenzt die Stromstärke, damit die LED nicht durch zu hohen Strom beschädigt wird.",
+      "mission": "Finde heraus, wie LED und Widerstand im Stromkreis zusammenarbeiten.",
+      "questions": [
+        {"q":"Was ist bei einer LED wichtig?","choices":["Sie hat eine Polung","Sie funktioniert nur ohne Leitungen","Sie darf nie in einem Stromkreis liegen","Sie ersetzt immer die Batterie"],"correct":0,"hint":"Die Anschlüsse Plus und Minus sind nicht beliebig austauschbar.","why":"Die LED ist eine Diode und besitzt eine Anode und eine Kathode."},
+        {"q":"Welche Aufgabe hat der Vorwiderstand?","choices":["Er begrenzt den Strom durch die LED","Er speichert die gesamte Energie","Er macht aus Gleichstrom Wechselstrom","Er ersetzt den Schalter"],"correct":0,"hint":"Was schützt die LED vor zu großem Strom?","why":"Der Vorwiderstand begrenzt die Stromstärke durch die LED."},
+        {"q":"Wie werden LED und Vorwiderstand typischerweise verbunden?","choices":["In Reihe","Beide parallel zur Batterie ohne weitere Bauteile","Nur mit einem offenen Kabel","Die LED wird nicht angeschlossen"],"correct":0,"hint":"Der gleiche Strom soll nacheinander durch beide Bauteile fließen.","why":"In einer Reihenschaltung fließt durch LED und Vorwiderstand derselbe Strom."},
+        {"q":"Die LED bleibt trotz richtiger Batterie dunkel. Was prüfst du zuerst?","choices":["Polung und geschlossenen Stromkreis","Die Farbe des Gehäuses","Die Länge des Tisches","Den Namen des Herstellers"],"correct":0,"hint":"Prüfe zuerst die zwei einfachen elektrischen Ursachen.","why":"Eine verpolte LED oder eine Unterbrechung kann verhindern, dass sie leuchtet."}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Der Sensor sieht die Spur",
+      "tag": "Helligkeit und Messung",
+      "intro": "Ein Linienfolger braucht einen Sensor, der einen Unterschied zwischen Spur und Untergrund in ein elektrisches Signal umwandelt. Je nach Bausatz kann das Bauteil anders arbeiten. Entscheidend ist, dass Schwarz und Weiß unterschiedliche Messwerte liefern.",
+      "mission": "Plane einen fairen Vergleich: gleiche Höhe, gleiche Beleuchtung und immer nur eine veränderte Größe.",
+      "questions": [
+        {"q":"Was soll der Sensor des Linienfolgers unterscheiden?","choices":["Spur und Untergrund","Links und rechts am Rad","Batterie und Schalter","Laut und leise"],"correct":0,"hint":"Der Roboter muss wissen, wo die Linie im Verhältnis zu seinem Sensor liegt.","why":"Der Sensor liefert Information über den Untergrund unter dem Fahrzeug."},
+        {"q":"Warum misst man Schwarz und Weiß unter möglichst gleichen Bedingungen?","choices":["Damit der Unterschied auf den Untergrund zurückgeführt werden kann","Damit die Batterie voller wird","Damit der Motor schneller dreht","Damit das Kabel kürzer wirkt"],"correct":0,"hint":"Bei einem Versuch soll möglichst nur eine Größe verändert werden.","why":"Gleiche Bedingungen machen die Messwerte besser vergleichbar."},
+        {"q":"Was macht ein Sensor grundsätzlich?","choices":["Er wandelt eine physikalische Größe in ein elektrisches Signal um","Er erzeugt die gesamte Energie des Roboters","Er ersetzt alle Leitungen","Er dreht die Räder direkt von Hand"],"correct":0,"hint":"Ein Sensor macht eine Beobachtung für die Schaltung nutzbar.","why":"Sensoren nehmen eine Größe aus der Umgebung auf und geben ein verwertbares Signal ab."},
+        {"q":"Die Messwerte für Linie und Untergrund sind fast gleich. Was ist ein sinnvoller nächster Schritt?","choices":["Sensorabstand und Beleuchtung kontrollieren und erneut messen","Sofort alle Bauteile austauschen","Den Motor dauerhaft einschalten","Die Messwerte verwerfen und raten"],"correct":0,"hint":"Prüfe zuerst die Messbedingungen und wiederhole den Vergleich.","why":"Ein fester Abstand und passende Beleuchtung können den messbaren Kontrast verbessern."}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Schwelle einstellen",
+      "tag": "Potentiometer",
+      "intro": "Ein Potentiometer ist ein einstellbarer Widerstand. In einer Sensorschaltung kann es helfen, den Schaltpunkt an die gemessenen Werte anzupassen. Die Einstellung muss zum Sensor und zum Untergrund passen.",
+      "mission": "Stelle dir vor, du drehst am Regler und veränderst damit die Empfindlichkeit der Schaltung.",
+      "questions": [
+        {"q":"Was ist ein Potentiometer?","choices":["Ein einstellbarer Widerstand","Eine Batterie mit drei Polen","Eine besondere LED","Ein Messgerät für Temperatur"],"correct":0,"hint":"Drehen am Knopf verändert einen elektrischen Widerstandswert.","why":"Mit dem Potentiometer kann ein Widerstandswert eingestellt werden."},
+        {"q":"Wozu kann das Potentiometer im Linienfolger dienen?","choices":["Den Schaltpunkt oder die Empfindlichkeit einstellen","Die Spur auf den Boden malen","Die Batterie aufladen","Die Räder mechanisch verlängern"],"correct":0,"hint":"Es hilft, die Reaktion an die gemessenen Sensorwerte anzupassen.","why":"Das Potentiometer kann die Schwelle einstellen, ab der die Schaltung reagiert."},
+        {"q":"Was kann passieren, wenn die Schwelle ungünstig eingestellt ist?","choices":["Der Roboter reagiert zu früh, zu spät oder gar nicht","Der Sensor wird automatisch zu einem Motor","Die Spur verschwindet","Der Stromkreis braucht keine Energiequelle mehr"],"correct":0,"hint":"Vergleiche den eingestellten Schaltpunkt mit den Sensorwerten.","why":"Eine unpassende Schwelle führt zu einer unzuverlässigen Erkennung."},
+        {"q":"Wie findest du eine passende Einstellung am zuverlässigsten?","choices":["Messwerte vergleichen und das Potentiometer schrittweise einstellen","Den Regler blind ganz herumdrehen","Gleichzeitig alle Kabel ändern","Die Batterie während des Drehens kurzschließen"],"correct":0,"hint":"Arbeite kontrolliert und verändere jeweils nur eine Größe.","why":"Schrittweises Einstellen mit Vergleichsmessungen macht die Wirkung nachvollziehbar."}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Transistor als Schalter",
+      "tag": "Steuersignal und Last",
+      "intro": "Ein Transistor kann als elektronischer Schalter arbeiten. Ein kleines Steuersignal an der Basis steuert einen größeren Strom durch den Lastpfad. So kann ein Sensorsignal eine LED oder – über eine geeignete Schaltung – einen Motor schalten.",
+      "mission": "Unterscheide das Steuersignal vom Strom, der den Verbraucher versorgt.",
+      "questions": [
+        {"q":"Welche Rolle kann ein Transistor im Linienfolger übernehmen?","choices":["Als elektronischer Schalter ein Signal weitergeben","Als Energiequelle die Batterie ersetzen","Als mechanisches Rad dienen","Als Sensor die Linie direkt berühren"],"correct":0,"hint":"Der Transistor kann abhängig vom Steuersignal einen Strompfad öffnen oder schließen.","why":"Ein Transistor kann als elektronischer Schalter eingesetzt werden."},
+        {"q":"Was bewirkt ein Steuersignal am Transistor?","choices":["Es steuert den Strom durch den Lastpfad","Es erzeugt ohne Batterie Energie","Es verändert die Farbe der Linie","Es macht einen offenen Draht leitend"],"correct":0,"hint":"Das Signal steuert die Schaltung; die Energie kommt weiterhin aus der Versorgung.","why":"Der Transistor steuert den Laststrom, die Energie liefert die Versorgung."},
+        {"q":"Warum ist der Transistor für einen Motor nützlich?","choices":["Ein Sensorsignal kann eine stärkere Last schalten","Der Motor braucht dann keine Energie","Der Transistor macht den Motor zu einem Sensor","Die Batterie wird dadurch überflüssig"],"correct":0,"hint":"Ein Sensor muss nicht selbst den gesamten Motorstrom liefern.","why":"Der Transistor erlaubt, mit einem Steuersignal einen größeren Laststrom zu schalten."},
+        {"q":"Was ist vor dem Anschluss eines Transistors zu prüfen?","choices":["Anschlüsse und Polung laut Schaltplan","Nur die Gehäusefarbe","Ob die Räder sauber sind","Ob die Linie gerade ist"],"correct":0,"hint":"Die Anschlüsse Basis, Kollektor und Emitter dürfen nicht verwechselt werden.","why":"Falsche Anschlüsse oder Polung können die Schaltung stören oder Bauteile beschädigen."}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Alles greift ineinander",
+      "tag": "System zusammensetzen",
+      "intro": "Jetzt verbindest du die Bauteile zu einer Wirkungskette: Der Sensor erfasst den Untergrund, die Schaltung verarbeitet das Signal und die Motoren verändern die Bewegung. Der Roboter misst erneut und korrigiert seinen Weg.",
+      "mission": "Nutze die Wirkungskette, um typische Fehler zu finden.",
+      "questions": [
+        {"q":"Welche Reihenfolge beschreibt die Informationsverarbeitung passend?","choices":["Sensor → Steuerung → Motorreaktion","Motor → Batterie → Sensor","Widerstand → Spur → Batterie","Rad → LED → Untergrund"],"correct":0,"hint":"Erst wird wahrgenommen, dann verarbeitet, anschließend gehandelt.","why":"Die Steuerung nutzt das Sensorsignal, um die Motoren anzusteuern."},
+        {"q":"Warum muss der Linienfolger nach einer Bewegung erneut messen?","choices":["Damit er Abweichungen erkennt und korrigieren kann","Damit die Batterie ihre Farbe wechselt","Damit die LED den Weg beleuchtet","Damit das Potentiometer von allein dreht"],"correct":0,"hint":"Linienfolgen ist ein fortlaufendes Messen und Nachregeln.","why":"Durch wiederholtes Messen kann das System auf eine neue Position reagieren."},
+        {"q":"Der Roboter fährt immer geradeaus, obwohl er die Linie verlässt. Was untersuchst du zuerst?","choices":["Ob sich das Sensorsignal bei Schwarz und Weiß unterscheidet","Ob die Räder eine andere Farbe haben","Ob der Kurscode stimmt","Ob die Spur länger ist"],"correct":0,"hint":"Wenn die Steuerung keine Änderung erkennt, prüfe zuerst den Eingang.","why":"Ohne unterscheidbares Sensorsignal kann die Steuerung nicht passend reagieren."},
+        {"q":"Welcher Test hilft beim Fehlersuchen am meisten?","choices":["Eine Änderung vornehmen und danach erneut messen","Alle Bauteile gleichzeitig umstecken","Ohne Schaltplan raten","Den Roboter unbeaufsichtigt laufen lassen"],"correct":0,"hint":"Ein systematischer Test zeigt, welche Änderung welche Wirkung hatte.","why":"Einzelschritte machen Ursachen und Wirkungen nachvollziehbar."}
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Sicherheits- und Baucheck",
+      "tag": "Prüfung beantragen",
+      "intro": "Vor dem praktischen Aufbau prüfst du, ob du die wichtigsten Zusammenhänge und Sicherheitsregeln anwenden kannst. Danach kannst du deine Arbeit zur Freigabe vorlegen.",
+      "mission": "Beantworte den Sicherheitscheck und erkläre in eigenen Worten den Weg vom Sensor bis zum Motor.",
+      "questions": [
+        {"q":"Was machst du, bevor du Leitungen umsteckst?","choices":["Stromversorgung ausschalten oder Batterie entfernen","Den Motor festhalten und weiterarbeiten","Das Potentiometer ganz aufdrehen","Die LED überbrücken"],"correct":0,"hint":"Bauteile werden sicherer verdrahtet, wenn keine Versorgung anliegt.","why":"Vor Änderungen wird die Stromversorgung getrennt."},
+        {"q":"Woran orientierst du dich beim Einsetzen von LED und Transistor?","choices":["An Polung und Anschlüssen im Schaltplan","An der zufälligen Lage auf dem Tisch","Nur an der Kabellänge","An der Farbe des Fahrzeugs"],"correct":0,"hint":"Die Bauteile haben definierte Anschlüsse.","why":"Schaltplan und Bauteilbelegung geben die richtige Orientierung vor."},
+        {"q":"Wie testest du eine neue Schaltung sinnvoll?","choices":["Schrittweise prüfen und nur eine Sache zugleich ändern","Alle Bauteile gleichzeitig verändern","Direkt mit der höchsten Spannung starten","Ohne Kontrolle dauerhaft einschalten"],"correct":0,"hint":"Ein Test soll sicher und auswertbar sein.","why":"Schrittweises Vorgehen erleichtert Fehlersuche und schützt die Bauteile."},
+        {"q":"Welche Aussage zur Energieversorgung stimmt?","choices":["Die Batterie liefert Energie; Sensor und Steuerung verarbeiten Information","Der Sensor erzeugt die gesamte Energie","Der Transistor ersetzt die Batterie","Die LED speichert den Fahrweg"],"correct":0,"hint":"Unterscheide Energiefluss und Informationsfluss.","why":"Die Batterie versorgt das System; Sensor und Steuerung verarbeiten Informationen."}
+      ]
+    }
+  ]
+}

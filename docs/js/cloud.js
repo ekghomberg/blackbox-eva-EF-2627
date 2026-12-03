@@ -45,6 +45,10 @@ case 'wp/photoAdd':return rpc('tw_wp_photo_add',{p_phase:data.phase,p_caption:da
 case 'wp/photoDelete':return rpc('tw_wp_photo_delete',{p_photo:data.id,p_revision:data.revision});
 case 'wp/grade':return rpc('tw_wp_grade',{p_course:course,p_student:data.id,p_points:data.points,p_feedback:data.feedback,p_project_revision:data.projectRevision,p_revision:data.revision,p_publish:data.publish});
 case 'wp/withdraw':return rpc('tw_wp_withdraw',{p_course:course,p_student:data.id,p_revision:data.revision});
+case 'linefollower/load':return rpc('tw_linefollower_get');
+case 'linefollower/save':return rpc('tw_linefollower_save',{p_state:data.state,p_revision:data.revision});
+case 'linefollower/list':return rpc('tw_linefollower_list',{p_course:course});
+case 'linefollower/release':return rpc('tw_linefollower_release',{p_course:course,p_student:data.id,p_release:data.release,p_revision:data.revision});
 case 'teacher/delete':return rpc('tw_delete_student',{p_id:data.id,p_course:course});
 case 'teacher/logout':return logout();
 default:throw error('Unbekannte Schnittstelle.',404)}};

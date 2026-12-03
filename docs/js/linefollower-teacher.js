@@ -1,0 +1,241 @@
+'use strict';
+(() => {
+  const $ = TW.$;
+  let courses = [];
+  let course = null;
+  let rows = [];
+  let levels = [];
+  let selected = null;
+  let busy = false;
+
+  function setLogged(value) {
+    $('teacherLogin').classList.toggle('lf-hidden', value);
+    $('dashboard').classList.toggle('lf-hidden', !value);
+    $('logout').hidden = !value;
+  }
+
+  function cell(row, text) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    row.append(td);
+    return td;
+  }
+
+  function coursePicker() {
+    const root = $('courses');
+    root.replaceChildren();
+    const available = courses.filter(c => c.module === 'blackbox');
+    for (const item of available) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = item.title;
+      button.setAttribute('aria-pressed', String(course?.id === item.id));
+      button.onclick = () => selectCourse(item);
+      root.append(button);
+    }
+    $('courseInfo').textContent = course
+      ? 'Ausgewählt: ' + course.title + ' · Kurscode ' + String(course.code || '').toUpperCase() + ' · ' + (course.is_open ? 'offen' : 'geschlossen')
+      : available.length ? 'Bitte einen Kurs auswählen.' : 'Kein EF-Kursmodul EVA & Blackbox gefunden.';
+  }
+
+  async function loadCourses() {
+    courses = await TW.api('teacher/courses');
+    const eligible = courses.filter(c => c.module === 'blackbox');
+    course = eligible.find(c => c.id === course?.id) || eligible[0] || null;
+    TW.cloud.setCourse(course?.id || null);
+    coursePicker();
+    if (course) await refresh();
+    else paintRows([]);
+  }
+
+  async function selectCourse(item) {
+    course = item;
+    TW.cloud.setCourse(item.id);
+    coursePicker();
+    selected = null;
+    $('studentDetail').hidden = true;
+    await refresh();
+  }
+
+  function paintRows(list) {
+    rows = list;
+    const root = $('students');
+    root.replaceChildren();
+    if (!rows.length) {
+      const row = document.createElement('tr');
+      const td = cell(row, 'Für diesen Kurs sind noch keine Schülerdaten eingegangen.');
+      td.colSpan = 5;
+      root.append(row);
+      return;
+    }
+    for (const item of rows) {
+      const row = document.createElement('tr');
+      cell(row, item.name);
+      const completed = Array.isArray(item.state.completed) ? item.state.completed.length : 0;
+      cell(row, completed + ' / 7');
+      const review = item.state.readyForReview === true;
+      const reviewCell = cell(row, '');
+      const reviewPill = document.createElement('span');
+      reviewPill.className = 'lf-pill ' + (review ? 'ready' : 'blocked');
+      reviewPill.textContent = review ? 'Bereit zur Prüfung' : item.state.completed?.length === 7 ? 'Sicherheitscheck offen' : 'Lernpfad offen';
+      reviewCell.append(reviewPill);
+      const projectCell = cell(row, '');
+      const projectPill = document.createElement('span');
+      projectPill.className = 'lf-pill ' + (item.project_released ? 'unlocked' : 'blocked');
+      projectPill.textContent = item.project_released ? 'Freigegeben' : 'Gesperrt';
+      projectCell.append(projectPill);
+      const actionCell = cell(row, '');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = selected === item.id ? 'Ausgewählt' : 'Antworten prüfen';
+      button.onclick = () => showDetail(item.id);
+      actionCell.append(button);
+      root.append(row);
+    }
+  }
+
+  function showDetail(id) {
+    selected = id;
+    const item = rows.find(row => row.id === id);
+    if (!item) return;
+    $('studentDetail').hidden = false;
+    $('detailTitle').textContent = item.name + ' · Linienfolger-Lernpfad';
+    $('detailSummary').textContent = item.state.completed.length + ' von 7 Missionen · Revision ' + item.revision +
+      (item.updated_at ? ' · zuletzt gespeichert ' + new Date(item.updated_at).toLocaleString('de-DE') : '');
+    const body = $('detailBody');
+    body.replaceChildren();
+    for (const level of levels) {
+      const section = document.createElement('section');
+      section.className = 'lf-answer-review';
+      const heading = document.createElement('h3');
+      const score = item.state.scores?.[String(level.id)];
+      heading.textContent = 'Mission ' + level.id + ': ' + level.title + (Number.isInteger(score) ? ' · ' + score + '/4' : '');
+      section.append(heading);
+      const list = document.createElement('ol');
+      level.questions.forEach((question, index) => {
+        const li = document.createElement('li');
+        const key = 'l' + level.id + 'q' + (index + 1);
+        const answer = item.state.answers?.[key];
+        const answerText = Number.isInteger(answer) ? question.choices[answer] : 'Noch nicht beantwortet';
+        const expected = question.choices[question.correct];
+        const correct = answer === question.correct;
+        li.className = correct ? 'lf-answer-ok' : Number.isInteger(answer) ? 'lf-answer-wrong' : '';
+        li.textContent = question.q + ' — Antwort: ' + answerText + (Number.isInteger(answer) ? ' · Erwartet: ' + expected : '');
+        list.append(li);
+      });
+      section.append(list);
+      body.append(section);
+    }
+    const reflection = document.createElement('section');
+    reflection.className = 'lf-answer-review';
+    const reflectionHeading = document.createElement('h3');
+    reflectionHeading.textContent = 'Erklärung vor dem Bau';
+    const reflectionText = document.createElement('p');
+    reflectionText.textContent = item.state.reflection || 'Noch keine Erklärung eingereicht.';
+    reflection.append(reflectionHeading, reflectionText);
+    body.append(reflection);
+
+    const ready = item.state.readyForReview === true;
+    $('releaseButton').disabled = !ready || item.project_released;
+    $('releaseButton').hidden = item.project_released;
+    $('withdrawButton').hidden = !item.project_released;
+    $('detailStatus').textContent = item.project_released
+      ? 'Praxisbau freigegeben' + (item.released_at ? ' am ' + new Date(item.released_at).toLocaleString('de-DE') : '')
+      : ready ? 'Der Lernpfad ist eingereicht. Du entscheidest über die Praxisfreigabe.' : 'Freigabe erst möglich, wenn alle Missionen und der Sicherheitscheck abgeschlossen sind.';
+    $('studentDetail').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  async function refresh() {
+    if (!course || busy) return;
+    busy = true;
+    $('teacherStatus').textContent = 'Lernstände werden geladen …';
+    try {
+      const data = await TW.api('linefollower/list');
+      paintRows(Array.isArray(data) ? data : []);
+      $('teacherStatus').textContent = 'Live · zuletzt aktualisiert ' + new Date().toLocaleTimeString('de-DE');
+      if (selected) showDetail(selected);
+    } catch (e) {
+      $('teacherStatus').textContent = 'Lernstände konnten nicht geladen werden: ' + e.message;
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function release(value) {
+    const item = rows.find(row => row.id === selected);
+    if (!item || !course) return;
+    const action = value ? 'Den praktischen Bau für ' + item.name + ' freigeben?' : 'Die Praxisfreigabe für ' + item.name + ' zurückziehen?';
+    if (!confirm(action)) return;
+    $('releaseButton').disabled = true;
+    $('withdrawButton').disabled = true;
+    try {
+      await TW.api('linefollower/release', {
+        id: item.id,
+        release: value,
+        revision: item.revision
+      });
+      $('detailStatus').textContent = value ? 'Praxisbau freigegeben.' : 'Freigabe zurückgezogen.';
+      await refresh();
+    } catch (e) {
+      $('detailStatus').textContent = e.message;
+    } finally {
+      $('releaseButton').disabled = false;
+      $('withdrawButton').disabled = false;
+    }
+  }
+
+  $('teacherForm').onsubmit = async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    try {
+      await TW.api('teacher/login', {email:$('email').value.trim(), password:$('password').value});
+      $('password').value = '';
+      setLogged(true);
+      await loadCourses();
+    } catch (e) {
+      $('loginStatus').textContent = e.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  $('refresh').onclick = refresh;
+  $('closeDetail').onclick = () => { selected = null; $('studentDetail').hidden = true; };
+  $('releaseButton').onclick = () => release(true);
+  $('withdrawButton').onclick = () => release(false);
+  $('logout').onclick = async () => {
+    try {
+      await TW.api('teacher/logout', {});
+    } catch {
+      TW.cloud.forgetLocal();
+    }
+    setLogged(false);
+    $('loginStatus').textContent = 'Abgemeldet.';
+  };
+
+  async function init() {
+    try {
+      const response = await fetch('../module/linienfolger/levels.json', {cache:'no-cache'});
+      if (!response.ok) throw new Error('Missionsdaten fehlen.');
+      levels = (await response.json()).levels;
+      if (TW.cloud.configured && TW.cloud.hasSession()) {
+        await TW.api('teacher/courses');
+        setLogged(true);
+        await loadCourses();
+      } else {
+        setLogged(false);
+      }
+    } catch (e) {
+      setLogged(false);
+      $('loginStatus').textContent = e.message === 'Missionsdaten fehlen.' ? e.message : 'Bitte als zugelassene Lehrkraft anmelden.';
+    }
+  }
+
+  setInterval(() => {
+    if (course && !document.hidden) refresh();
+  }, 10000);
+  init();
+})();

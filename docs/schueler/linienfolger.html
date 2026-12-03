@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153b32">
+  <title>Mission Linienfolger · TechnikWerkstatt EF</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/linienfolger.css?v=1.0">
+</head>
+<body class="lf-page">
+  <header class="lf-top">
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="logo" aria-hidden="true">▣</span><span>TechnikWerkstatt <small>· EKGHo</small></span></a>
+      <div id="studentTools" class="lf-top-actions lf-hidden">
+        <span id="studentName" class="small"></span>
+        <a class="secondary" href="index.html">Zur EF-Werkstatt</a>
+        <button class="secondary" id="refreshRelease" type="button">Freigabe prüfen</button>
+        <button class="secondary" id="logout" type="button">Abmelden</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="loginGate" class="lf-gate">
+    <p class="lf-kicker">EF-Technik · Lernpfad</p>
+    <h1>Mission Linienfolger</h1>
+    <p>Bitte melde dich zuerst im EF-Schülerbereich mit deinem Kurscode an. Danach kannst du hier mit deinem persönlichen Lernstand weiterarbeiten.</p>
+    <div class="lf-gate-actions"><a class="button" href="index.html">Zum EF-Schülerbereich</a><a class="secondary" href="../index.html">Zur Startseite</a></div>
+    <p id="gateMessage" class="lf-small" role="status"></p>
+  </div>
+
+  <div id="studentApp" class="lf-hidden">
+    <section class="lf-hero">
+      <div class="wrap lf-hero-inner">
+        <div>
+          <div class="lf-kicker">Mission · Sensoren · Schaltung · Fahrfreigabe</div>
+          <h1>Folge der Spur.</h1>
+          <p>Meistere die Elektronik Schritt für Schritt. Jede Mission baut auf der vorherigen auf. Für den Bausatz brauchst du danach die persönliche Freigabe deiner Lehrkraft.</p>
+        </div>
+        <svg class="lf-hero-art" viewBox="0 0 430 220" role="img" aria-label="Linienfolger mit zwei Sensoren auf einer dunklen Spur">
+          <path d="M22 179c65-6 68-96 132-98 59-2 57 77 118 75 55-2 67-73 136-76" fill="none" stroke="#b8df73" stroke-width="14" stroke-linecap="round"/>
+          <path d="M22 179c65-6 68-96 132-98 59-2 57 77 118 75 55-2 67-73 136-76" fill="none" stroke="#14352e" stroke-width="7" stroke-linecap="round" stroke-dasharray="4 11"/>
+          <g transform="translate(152 28) rotate(-8 70 65)">
+            <rect x="14" y="12" width="128" height="103" rx="28" fill="#eaf4e8" stroke="#b8df73" stroke-width="5"/>
+            <rect x="31" y="28" width="94" height="53" rx="15" fill="#214d3d"/>
+            <circle cx="49" cy="96" r="13" fill="#1b2c28"/><circle cx="106" cy="96" r="13" fill="#1b2c28"/>
+            <rect x="48" y="7" width="17" height="20" rx="7" fill="#f0c66c"/><rect x="94" y="7" width="17" height="20" rx="7" fill="#f0c66c"/>
+            <circle cx="57" cy="17" r="4" fill="#fff4cc"/><circle cx="103" cy="17" r="4" fill="#fff4cc"/>
+            <circle cx="78" cy="55" r="9" fill="#b8df73"/>
+            <path d="M78 44v-15M71 30h14" stroke="#b8df73" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <circle cx="354" cy="37" r="6" fill="#f0c66c"/><circle cx="372" cy="55" r="3" fill="#b8df73"/><circle cx="339" cy="59" r="4" fill="#b8df73"/>
+        </svg>
+      </div>
+    </section>
+
+    <main class="lf-wrap">
+      <section class="lf-status-card" aria-label="Lernfortschritt">
+        <div><div class="lf-progress-title" id="progressTitle">Dein Lernpfad startet</div><div class="lf-progress-copy" id="progressCopy">Missionen abgeschlossen: 0 von 7</div></div>
+        <div class="lf-progress-track" role="progressbar" aria-label="Fortschritt im Lernpfad" aria-valuemin="0" aria-valuemax="100"><span id="progressBar"></span></div>
+        <div id="syncStatus" class="lf-small" role="status">Lernstand wird geladen …</div>
+      </section>
+
+      <div class="lf-main-grid">
+        <aside class="lf-map" aria-label="Missionsübersicht">
+          <h2>Deine Missionskarte</h2>
+          <p class="lf-map-intro">Bestehe die kurzen Checks und schalte die nächste Mission frei.</p>
+          <nav id="levelMap" class="lf-map-list" aria-label="Lernpfad-Level"></nav>
+        </aside>
+
+        <section class="lf-lesson" id="lessonPanel" aria-live="polite">
+          <div id="lessonContent"></div>
+          <template id="sensorDemoTemplate">
+            <section id="sensorDemo" class="lf-sensor-demo">
+              <h3>Sensor-Einstelllabor</h3>
+              <p>In dieser vereinfachten Demo ist ein niedriger Messwert als dunkle Spur dargestellt. Prüfe, wie sich die Schaltschwelle auswirkt.</p>
+              <div class="lf-slider-grid">
+                <label><span class="lf-range-label"><span>Messwert Untergrund</span><strong id="lightValue">35 %</strong></span><input id="lightLevel" type="range" min="0" max="100" value="35"></label>
+                <label><span class="lf-range-label"><span>Schaltschwelle</span><strong id="thresholdValue">50 %</strong></span><input id="thresholdLevel" type="range" min="0" max="100" value="50"></label>
+              </div>
+              <div class="lf-sensor-output"><span id="sensorLed" class="lf-led"></span><span><strong id="sensorCaption" class="lf-sensor-caption"></strong><br><span id="sensorOutput" class="lf-small"></span></span></div>
+            </section>
+          </template>
+        </section>
+      </div>
+
+      <section id="projectCard" class="lf-project locked" aria-live="polite">
+        <div class="lf-project-heading"><div class="lf-project-icon" aria-hidden="true">🔒</div><div><h2 id="projectTitle">Praktisches Projekt: noch gesperrt</h2><p id="projectText">Schließe alle Missionen und den Sicherheitscheck ab. Danach prüft deine Lehrkraft deinen Lernstand und gibt den Bau frei.</p></div></div>
+        <div id="projectUnlocked" class="lf-hidden">
+          <ul class="lf-project-checklist">
+            <li>Arbeite mit dem ausgegebenen Aduis-Bausatz und dessen Schaltplan.</li>
+            <li>Schalte die Stromversorgung vor jedem Umstecken aus.</li>
+            <li>Prüfe Polung und Anschlüsse, bevor du den Strom einschaltest.</li>
+            <li>Teste Änderungen einzeln und notiere, was sich verändert.</li>
+          </ul>
+          <p class="lf-safety-note"><strong>Arbeite nur mit der vorgesehenen Kleinspannungsversorgung und unter den Sicherheitsregeln deiner Lehrkraft.</strong></p>
+        </div>
+      </section>
+      <p class="lf-small">Deine Antworten dienen der Lernstandsdiagnostik. Wiederholen und Hinweise nutzen ist erlaubt. Die praktische Arbeit beginnt erst nach der Freigabe durch deine Lehrkraft.</p>
+    </main>
+  </div>
+
+  <script src="../js/common.js?v=5.3" defer></script>
+  <script src="../js/cloud-config.js" defer></script>
+  <script src="../js/cloud.js?v=7.1" defer></script>
+  <script src="../js/linefollower-student.js?v=1.0" defer></script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+'use strict';
+(() => {
+  const $ = TW.$;
+  const KEY = 'tw51:linefollower:student';
+  let levels = [];
+  let state = null;
+  let revision = 0;
+  let released = false;
+  let releasedAt = null;
+  let saveTimer = null;
+  let saving = false;
+  let dirty = false;
+  let conflict = false;
+  let activeLevel = 1;
+
+  const blankState = () => ({
+    version: 1,
+    activeLevel: 1,
+    completed: [],
+    answers: {},
+    attempts: {},
+    scores: {},
+    readyForReview: false,
+    reflection: ''
+  });
+
+  function showGate(message) {
+    $('studentApp').classList.add('lf-hidden');
+    $('studentTools').classList.add('lf-hidden');
+    $('loginGate').classList.remove('lf-hidden');
+    $('gateMessage').textContent = message || '';
+  }
+
+  function normalizeState(raw) {
+    const base = blankState();
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      ...base,
+      ...raw,
+      completed: Array.isArray(raw.completed) ? raw.completed.filter(n => Number.isInteger(n) && n >= 1 && n <= 7) : [],
+      answers: raw.answers && typeof raw.answers === 'object' ? raw.answers : {},
+      attempts: raw.attempts && typeof raw.attempts === 'object' ? raw.attempts : {},
+      scores: raw.scores && typeof raw.scores === 'object' ? raw.scores : {},
+      readyForReview: raw.readyForReview === true,
+      reflection: typeof raw.reflection === 'string' ? raw.reflection : ''
+    };
+  }
+
+  function firstIncomplete() {
+    for (let i = 1; i <= 7; i++) {
+      if (!state.completed.includes(i)) return i;
+    }
+    return 8;
+  }
+
+  function levelIsOpen(n) {
+    return n <= firstIncomplete();
+  }
+
+  function saveSoon() {
+    if (!state || conflict) return;
+    dirty = true;
+    $('syncStatus').textContent = 'Speichert Lernstand …';
+    try {
+      localStorage.setItem(KEY, JSON.stringify({state, revision}));
+    } catch {
+      $('syncStatus').textContent = 'Lokale Sicherung nicht verfügbar.';
+    }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(sync, 450);
+  }
+
+  async function sync() {
+    if (!dirty || saving || conflict || !state) return;
+    saving = true;
+    const snapshot = JSON.stringify(state);
+    const baseRevision = revision;
+    try {
+      const out = await TW.api('linefollower/save', {state: JSON.parse(snapshot), revision: baseRevision});
+      revision = out.revision;
+      dirty = JSON.stringify(state) !== snapshot;
+      $('syncStatus').textContent = dirty ? 'Weitere Änderungen werden gespeichert …' : 'Live gespeichert';
+      try {
+        localStorage.setItem(KEY, JSON.stringify({state, revision}));
+      } catch {}
+    } catch (e) {
+      dirty = true;
+      if (e.status === 409) {
+        conflict = true;
+        $('syncStatus').textContent = 'Der Lernstand wurde in einem anderen Tab geändert. Lade die Seite neu, bevor du weiterarbeitest.';
+      } else {
+        $('syncStatus').textContent = 'Noch nicht übertragen: ' + e.message;
+      }
+    } finally {
+      saving = false;
+      if (dirty && !conflict) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(sync, 1800);
+      }
+    }
+  }
+
+  async function saveNow() {
+    clearTimeout(saveTimer);
+    if (!dirty) return true;
+    await sync();
+    return !dirty && !conflict;
+  }
+
+  function renderProgress() {
+    const completed = state.completed.length;
+    const percent = Math.round(completed / 7 * 100);
+    $('progressTitle').textContent = completed === 7 ? 'Alle sieben Missionen abgeschlossen' : 'Mission ' + Math.min(firstIncomplete(), 7) + ' von 7 wartet auf dich';
+    $('progressCopy').textContent = 'Missionen abgeschlossen: ' + completed + ' von 7';
+    $('progressBar').style.width = percent + '%';
+    document.querySelector('.lf-progress-track').setAttribute('aria-valuenow', String(percent));
+  }
+
+  function renderMap() {
+    const root = $('levelMap');
+    root.replaceChildren();
+    for (const level of levels) {
+      const done = state.completed.includes(level.id);
+      const open = levelIsOpen(level.id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lf-level-button' + (done ? ' completed' : '') + (activeLevel === level.id ? ' active' : '');
+      button.disabled = !open;
+      button.setAttribute('aria-current', activeLevel === level.id ? 'step' : 'false');
+      const number = document.createElement('span');
+      number.className = 'lf-level-number';
+      number.textContent = done ? '✓' : String(level.id).padStart(2, '0');
+      const label = document.createElement('span');
+      label.className = 'lf-level-name';
+      label.textContent = level.title;
+      const tag = document.createElement('span');
+      tag.className = 'lf-level-tag';
+      tag.textContent = level.tag;
+      label.append(tag);
+      const status = document.createElement('span');
+      status.className = 'lf-level-state';
+      status.textContent = done ? '🏅' : open ? '›' : '🔒';
+      button.append(number, label, status);
+      button.onclick = () => {
+        if (!open) return;
+        activeLevel = level.id;
+        state.activeLevel = level.id;
+        render();
+        saveSoon();
+      };
+      root.append(button);
+    }
+    renderProgress();
+  }
+
+  function makeQuestion(level, question, index) {
+    const card = document.createElement('article');
+    card.className = 'lf-question';
+    const title = document.createElement('p');
+    title.className = 'lf-question-title';
+    title.textContent = (index + 1) + '. ' + question.q;
+    const options = document.createElement('div');
+    options.className = 'lf-options';
+    const key = 'l' + level.id + 'q' + (index + 1);
+    const saved = state.answers[key];
+    const isLocked = state.completed.includes(level.id) || (level.id === 8 && state.readyForReview);
+    question.choices.forEach((choice, optionIndex) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lf-option';
+      button.textContent = choice;
+      button.setAttribute('aria-pressed', String(saved === optionIndex));
+      if (saved === optionIndex && Number.isInteger(state.scores[String(level.id)])) {
+        button.classList.add(saved === question.correct ? 'correct' : 'incorrect');
+      }
+      button.disabled = isLocked;
+      button.onclick = () => {
+        state.answers[key] = optionIndex;
+        const prior = $('resultBox');
+        if (prior) prior.remove();
+        renderLesson();
+        saveSoon();
+      };
+      options.append(button);
+    });
+    const hint = document.createElement('details');
+    hint.className = 'lf-hint';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Hinweis ansehen';
+    const hintText = document.createElement('p');
+    hintText.textContent = question.hint;
+    hint.append(summary, hintText);
+    card.append(title, options, hint);
+    return card;
+  }
+
+  function renderSensorDemo(demo) {
+    const lightInput = demo.querySelector('#lightLevel');
+    const thresholdInput = demo.querySelector('#thresholdLevel');
+    const light = Number(lightInput.value);
+    const threshold = Number(thresholdInput.value);
+    demo.querySelector('#lightValue').textContent = light + ' %';
+    demo.querySelector('#thresholdValue').textContent = threshold + ' %';
+    const active = light < threshold;
+    demo.querySelector('#sensorLed').classList.toggle('on', active);
+    demo.querySelector('#sensorOutput').textContent = active ? 'Steuersignal aktiv · die Schaltung würde reagieren' : 'Steuersignal inaktiv · die Schaltung wartet';
+    demo.querySelector('#sensorCaption').textContent = active ? 'Dunkle Spur erkannt' : 'Heller Untergrund erkannt';
+    lightInput.oninput = () => renderSensorDemo(demo);
+    thresholdInput.oninput = () => renderSensorDemo(demo);
+  }
+
+  function renderLesson() {
+    const root = $('lessonContent');
+    root.replaceChildren();
+    const level = levels.find(item => item.id === activeLevel) || levels[0];
+    const passed = state.completed.includes(level.id) || (level.id === 8 && state.readyForReview);
+    const header = document.createElement('div');
+    header.className = 'lf-lesson-header';
+    const info = document.createElement('div');
+    const label = document.createElement('div');
+    label.className = 'lf-level-label';
+    label.textContent = 'MISSION ' + String(level.id).padStart(2, '0') + (level.id === 8 ? ' · GATE' : '');
+    const title = document.createElement('h2');
+    title.textContent = level.title;
+    const tag = document.createElement('p');
+    tag.className = 'lf-lesson-tag';
+    tag.textContent = level.tag;
+    info.append(label, title, tag);
+    const badge = document.createElement('span');
+    badge.className = 'lf-badge';
+    badge.textContent = passed ? (level.id === 8 ? 'Freigabe angefragt' : 'Mission geschafft') : 'Check: mindestens 3 von 4';
+    header.append(info, badge);
+    const theory = document.createElement('div');
+    theory.className = 'lf-theory';
+    const intro = document.createElement('p');
+    intro.textContent = level.intro;
+    theory.append(intro);
+    const prompt = document.createElement('p');
+    prompt.className = 'lf-mission-prompt';
+    prompt.textContent = level.mission;
+    root.append(header, theory, prompt);
+
+    if (level.id === 5) {
+      const demo = $('sensorDemoTemplate').content.firstElementChild.cloneNode(true);
+      root.append(demo);
+      renderSensorDemo(demo);
+    }
+
+    const quiz = document.createElement('div');
+    quiz.className = 'lf-quiz';
+    level.questions.forEach((question, index) => quiz.append(makeQuestion(level, question, index)));
+    root.append(quiz);
+
+    if (level.id === 8) {
+      const safety = document.createElement('div');
+      safety.className = 'lf-safety-note';
+      safety.innerHTML = '<strong>Erklärfeld:</strong> Beschreibe in mindestens 30 Zeichen den Weg vom Sensor bis zum Motor und nenne zwei Prüfungen, die du vor dem Einschalten durchführst.';
+      const reflection = document.createElement('textarea');
+      reflection.id = 'reflection';
+      reflection.className = 'formfield';
+      reflection.rows = 4;
+      reflection.maxLength = 1000;
+      reflection.placeholder = 'Meine Erklärung …';
+      reflection.value = state.reflection || '';
+      reflection.disabled = state.readyForReview;
+      reflection.setAttribute('aria-label', 'Erklärung für die Lehrkraft');
+      reflection.oninput = () => {
+        state.reflection = reflection.value;
+        saveSoon();
+      };
+      root.append(safety, reflection);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'lf-lesson-actions';
+    const check = document.createElement('button');
+    check.type = 'button';
+    check.textContent = level.id === 8 ? 'Sicherheitscheck einreichen' : 'Antworten prüfen';
+    check.disabled = passed || state.completed.includes(level.id);
+    check.onclick = () => checkLevel(level);
+    const status = document.createElement('span');
+    status.className = 'lf-check-status';
+    status.textContent = state.attempts[String(level.id)] ? 'Versuche: ' + state.attempts[String(level.id)] : 'Hinweise kosten keine Punkte.';
+    actions.append(check, status);
+    if (passed && level.id < 8) {
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'secondary';
+      next.textContent = 'Nächste Mission';
+      next.onclick = () => {
+        activeLevel = Math.min(8, level.id + 1);
+        state.activeLevel = activeLevel;
+        render();
+        saveSoon();
+      };
+      actions.append(next);
+    }
+    root.append(actions);
+
+    const previousScore = state.scores[String(level.id)];
+    if (Number.isInteger(previousScore)) {
+      const result = document.createElement('div');
+      result.id = 'resultBox';
+      result.className = 'lf-result ' + (previousScore >= 3 ? 'pass' : 'retry');
+      result.textContent = previousScore >= 3
+        ? 'Geschafft: ' + previousScore + ' von 4 richtig. ' + (level.id === 8 ? (state.readyForReview ? 'Deine Lehrkraft kann den Praxisbau jetzt prüfen.' : 'Ergänze noch deine Erklärung mit mindestens 30 Zeichen.') : 'Die nächste Mission ist freigeschaltet.')
+        : previousScore + ' von 4 richtig. Du brauchst mindestens 3. Ändere deine Antworten und prüfe noch einmal.';
+      root.append(result);
+    }
+    if (level.id === 8 && state.readyForReview) {
+      const result = document.createElement('div');
+      result.id = 'resultBox';
+      result.className = 'lf-result pass';
+      result.textContent = 'Dein Lernstand ist zur Prüfung eingereicht. Warte auf die Freigabe deiner Lehrkraft.';
+      root.append(result);
+    }
+  }
+
+  async function checkLevel(level) {
+    const keys = level.questions.map((q, i) => 'l' + level.id + 'q' + (i + 1));
+    if (keys.some(key => !Number.isInteger(state.answers[key]))) {
+      showMessage('Beantworte zuerst alle vier Fragen.');
+      return;
+    }
+    const score = level.questions.reduce((sum, q, i) => sum + (state.answers[keys[i]] === q.correct ? 1 : 0), 0);
+    const attemptKey = String(level.id);
+    state.attempts[attemptKey] = (state.attempts[attemptKey] || 0) + 1;
+    state.scores[attemptKey] = score;
+    if (level.id <= 7 && score >= 3) {
+      if (!state.completed.includes(level.id)) state.completed.push(level.id);
+      state.completed.sort((a, b) => a - b);
+      activeLevel = Math.min(8, level.id + 1);
+      state.activeLevel = activeLevel;
+    }
+    if (level.id === 8) {
+      if (score >= 3 && String(state.reflection || '').trim().length >= 30 && state.completed.length === 7) {
+        state.readyForReview = true;
+      } else {
+        state.readyForReview = false;
+      }
+    }
+    saveSoon();
+    render();
+    await saveNow();
+  }
+
+  function showMessage(message) {
+    $('syncStatus').textContent = message;
+  }
+
+  function renderProject() {
+    const card = $('projectCard');
+    const icon = card.querySelector('.lf-project-icon');
+    const unlocked = $('projectUnlocked');
+    card.classList.toggle('unlocked', released);
+    card.classList.toggle('locked', !released);
+    icon.textContent = released ? '🔓' : '🔒';
+    $('projectTitle').textContent = released ? 'Praxisprojekt freigegeben' : 'Praktisches Projekt: noch gesperrt';
+    $('projectText').textContent = released
+      ? 'Deine Lehrkraft hat den Bau freigegeben.' + (releasedAt ? ' Freigabe: ' + new Date(releasedAt).toLocaleString('de-DE') : '')
+      : state && state.readyForReview
+        ? 'Dein Sicherheitscheck ist eingereicht. Deine Lehrkraft prüft den Lernstand und kann den Bau freigeben.'
+        : 'Schließe alle Missionen und den Sicherheitscheck ab. Danach prüft deine Lehrkraft deinen Lernstand und gibt den Bau frei.';
+    unlocked.classList.toggle('lf-hidden', !released);
+  }
+
+  function render() {
+    renderMap();
+    renderLesson();
+    renderProject();
+  }
+
+  async function refreshProject() {
+    try {
+      const data = await TW.api('linefollower/load');
+      released = data.project_released === true;
+      releasedAt = data.released_at || null;
+      renderProject();
+      if (released) $('syncStatus').textContent = 'Praxisfreigabe liegt vor.';
+      else $('syncStatus').textContent = 'Live gespeichert';
+    } catch (e) {
+      $('syncStatus').textContent = 'Freigabe konnte nicht geladen werden: ' + e.message;
+    }
+  }
+
+  async function init() {
+    if (!TW.cloud.configured || !TW.cloud.hasSession()) {
+      showGate('Melde dich zuerst über den EF-Schülerbereich an.');
+      return;
+    }
+    try {
+      const identity = await TW.api('student/me');
+      const module = await TW.api('student/module');
+      if (module !== 'blackbox') {
+        showGate('Dieser Lernpfad gehört zum EF-Technik-Kurs. Öffne den EF-Kurscode deiner Lehrkraft.');
+        return;
+      }
+      const response = await fetch('../module/linienfolger/levels.json', {cache:'no-cache'});
+      if (!response.ok) throw new Error('Die Missionsdaten konnten nicht geladen werden.');
+      const data = await response.json();
+      levels = data.levels;
+      if (!Array.isArray(levels) || levels.length !== 8) throw new Error('Der Lernpfad ist unvollständig.');
+      const progress = await TW.api('linefollower/load');
+      state = normalizeState(progress.state);
+      revision = Number(progress.revision) || 0;
+      released = progress.project_released === true;
+      releasedAt = progress.released_at || null;
+      activeLevel = levelIsOpen(Number(state.activeLevel)) ? Number(state.activeLevel) : firstIncomplete();
+      if (!levelIsOpen(activeLevel)) activeLevel = firstIncomplete();
+      $('studentName').textContent = identity.identity.name;
+      $('studentTools').classList.remove('lf-hidden');
+      $('loginGate').classList.add('lf-hidden');
+      $('studentApp').classList.remove('lf-hidden');
+      $('syncStatus').textContent = 'Live · Lernstand geladen';
+      render();
+    } catch (e) {
+      showGate(e.message || 'Anmeldung abgelaufen. Melde dich im EF-Schülerbereich erneut an.');
+    }
+  }
+
+  $('refreshRelease').onclick = refreshProject;
+  $('logout').onclick = async () => {
+    if (!confirm('Abmelden? Deine gespeicherten Missionsergebnisse bleiben erhalten.')) return;
+    try {
+      await saveNow();
+      await TW.api('student/logout', {});
+    } catch {}
+    TW.cloud.forgetLocal();
+    location.href = 'index.html';
+  };
+  init();
+})();
