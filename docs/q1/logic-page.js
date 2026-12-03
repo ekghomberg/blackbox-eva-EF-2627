@@ -2,7 +2,7 @@
 (()=>{
 document.body.style.visibility='hidden';
 const path=location.pathname, level=path.includes('gatter.html')?1:path.includes('anwendung.html')?2:path.includes('/lockdown/')?3:path.includes('speicher.html')?4:0;
-const home=new URL('../index.html',location.href);
+const home=new URL(path.includes('/lockdown/')?'../index.html':'index.html',location.href);
 function gate(title,message){
  document.body.style.visibility='visible';document.body.replaceChildren();
  const main=document.createElement('main');main.className='wrap';
