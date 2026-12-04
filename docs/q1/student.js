@@ -14,12 +14,12 @@ function noteLabel(points){return ['6','5−','5','5+','4−','4','4+','3−','3
 function renderLevels(){
  const root=$('levelCards');root.replaceChildren();
  levels.forEach(l=>{
-  const unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
+  const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
   a.className='card cardlink';if(unlocked)a.href=l.href;
-  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(unlocked?' · FREI':' · GESPERRT');a.append(tag);
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(unlocked?' · FREI':enabled?' · NÄCHSTES LEVEL':' · GESPERRT');a.append(tag);
   const title=document.createElement('h3');title.textContent=l.title;a.append(title);
   const text=document.createElement('p');text.className='muted';text.textContent=l.sub;a.append(text);
-  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?'Training öffnen':'Freigabe durch Lehrkraft erforderlich';a.append(push);root.append(a);
+  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?'Training öffnen':enabled?'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab':'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
  });
 }
 function renderLessons(){
