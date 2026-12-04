@@ -12,7 +12,7 @@
     switch(id){
       case 1:{
         const situation=pick(['Linker Sensor dunkel, rechter hell','Rechter Sensor dunkel, linker hell','Beide Sensoren hell','Beide Sensoren dunkel'],v);
-        title='EVA am realen Fahrverhalten';caseText=situation+'. In diesem vereinfachten Modell liegt die Spur normalerweise zwischen den Sensoren. Bei einem dunklen Sensor lenkt der Roboter zu dieser Seite, bei beiden dunklen Sensoren hält er an.';
+        title='EVA am realen Fahrverhalten';caseText=situation+'. In diesem vereinfachten Modell liegt die Spur normalerweise zwischen den Sensoren. Bei einem dunklen Sensor lenkt der Roboter zu dieser Seite, bei beiden dunklen Sensoren hält er an; bei beiden hellen Sensoren fährt er geradeaus.';
         fields=[s('a','Eingabe des Systems',[['sensor','Helligkeit an beiden Sensoren'],['motor','Drehzahl der Räder'],['control','Steuerentscheidung']]),s('b','Verarbeitung',[['compare','Sensorsignale vergleichen und Fahrbefehl bestimmen'],['wheel','Räder bewegen'],['light','Untergrund beleuchten']]),s('c','Ausgabe / Fahrbefehl',movement)];
         expected={a:'sensor',b:'compare',c:pick(['left','right','straight','stop'],v)};reason='Begründe die Fahrreaktion anhand der Eingabe, Verarbeitung und Ausgabe.';visual={type:'robot',left:v===0||v===3,right:v===1||v===3};break;
       }
@@ -55,21 +55,43 @@
       case 8:{
         title='Werkstattdiagnose und Sicherheitscheck';caseText=pick(['Steuersignal liegt an; Motorleitung ist sichtbar lose.','Versorgung stimmt; LED bleibt dunkel und die Polung ist unklar.','Schwarz und Weiß liefern fast gleiche Sensorwerte.','Beim Einschalten wird die Versorgung ungewöhnlich warm.'],v);
         fields=[s('a','Gezielte erste Prüfung',test),s('b','Vor dem Umstecken',[['off','Spannungsversorgung trennen'],['on','Versorgung eingeschaltet lassen'],['bridge','Anschlüsse überbrücken']]),s('c','Nach der Korrektur',[['controlled','Sichtprüfung und kontrollierter Test mit passender Versorgung'],['max','Sofort maximale Spannung anlegen'],['skip','Ohne Prüfung losfahren']])];
-        expected={a:pick(['wire','polarity','sensor','short'],v),b:'off',c:'controlled'};reason='Beschreibe eine sichere Prüfreihenfolge und wie du erkennst, dass der Fehler behoben wurde.';visual={type:'diagnostic'};break;
+        expected={a:pick(['wire','polarity','sensor','short'],v),b:'off',c:'controlled'};reason='Beschreibe in eigenen Worten: den Weg vom Sensor bis zum Motor, zwei Sicherheitsprüfungen vor dem Einschalten sowie die Prüfreihenfolge und Erfolgskontrolle für deinen Fehlerfall.';visual={type:'diagnostic'};break;
       }
       default: throw Error('Unbekannte Anwendungsmission');
     }
-    return {title,caseText,fields,expected,reason,visual,variant:v+1};
+    return {id,title,caseText,fields,expected,reason,visual,variant:v+1};
   };
   const clean = (field,value) => {
     const text=String(value??'').trim();
     if(field.type==='number'||field.type==='range'){
-      const number=Number(text.replace(',','.'));
-      return text && Number.isFinite(number)?String(number):'';
+      let numeric=text.replace(/\s+/g,'').replace(/−/g,'-');
+      const units={'mA':/mA$/i,'V':/V$/i,'Ω':/(?:Ω|Ohm)$/i,'%':/%$/,'Prozentpunkte':/(?:Prozentpunkte?|PP|%)$/i};
+      if(units[field.unit]) numeric=numeric.replace(units[field.unit],'');
+      if(!field.unit)numeric=numeric.replace(/(?:fach|x|×)$/i,'');
+      if(!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(numeric))return '';
+      const number=Number(numeric.replace(',','.'));
+      return Number.isFinite(number)?String(number):'';
     }
     return text;
   };
   const check=(task,values,reason)=>task.fields.every(f=>clean(f,values?.[f.key])===task.expected[f.key])&&String(reason||'').trim().length>=30;
   const labelValue=(f,value)=>f.choices?.find(x=>x[0]===value)?.[1]??(String(value??'')+(value&&f.unit?' '+f.unit:''));
-  TW.lineApplications={build,clean,check,labelValue};
+  const explain=(task,field,value)=>{
+    const v=task.visual,k=field.key,id=task.id,exp=task.expected[k],ok=clean(field,value)===exp;
+    const movement={left:'Der linke Sensor erkennt die Spur: nach links korrigieren.',right:'Der rechte Sensor erkennt die Spur: nach rechts korrigieren.',straight:'Beide Sensoren sehen hellen Untergrund; die Spur liegt in diesem Modell dazwischen.',stop:'Beide Sensoren erkennen dunkel; nach der vorgegebenen Regel anhalten.'};
+    let why='';
+    switch(id){
+      case 1: why=k==='a'?'Die Sensoren erfassen die Helligkeit; das ist die Eingabe, nicht die Motorbewegung.':k==='b'?'Die Steuerung vergleicht Signale und bestimmt daraus den Fahrbefehl.':movement[exp];break;
+      case 2: why=k==='a'?'I = U / R = '+v.u+' V / '+v.r+' Ω = '+(v.u/v.r).toLocaleString('de-DE')+' A. Multipliziere mit 1000 für mA.':k==='b'?'Der Laststrom muss durch das Amperemeter fließen. Parallel angeschlossen kann es einen Kurzschluss verursachen.':'Ein Voltmeter misst die Potentialdifferenz zwischen zwei Punkten, deshalb parallel zum Widerstand.';break;
+      case 3: why=k==='a'?'Am Widerstand fällt die Versorgungsspannung abzüglich LED-Spannung ab: U_R = U − U_LED.':k==='b'?'R_min = (U − U_LED) / I_max. Wandle '+v.ma+' mA vorher in Ampere um.':'Wähle den kleinsten Lagerwiderstand, der mindestens R_min erreicht. Ein kleinerer lässt zu viel Strom fließen; ein größerer ist sicher, erfüllt aber nicht die Vorgabe „kleinster“.';
+        break;
+      case 4: why=k==='a'?'Berechne je drei Messungen den Mittelwert und ziehe den dunklen vom hellen Wert ab.':k==='b'?'Vergleiche den Abstand mit der Grenze von 25 Prozentpunkten.':exp==='repeat'?'Bei ausreichendem Kontrast bestätigt eine Wiederholungsmessung die Ergebnisse.':'Bei zu geringem Kontrast zunächst Sensorhöhe oder Abschirmung kontrolliert verändern und erneut messen.';break;
+      case 5: why=k==='a'?'Addiere den oberen Dunkelwert und unteren Hellwert und teile durch zwei.':k==='b'?'Stelle den Regler auf genau die berechnete Mitte. Andere Schwellen können zwar funktionieren, hier soll die Sicherheitsreserve zu beiden Messbereichen gleich sein.':'Vergleiche den Testmesswert mit der Schwelle: kleiner bedeutet dunkel, sonst hell.';break;
+      case 6: why=k==='a'?'Im vorgegebenen Modell schaltet HIGH den Transistor ein, LOW aus.':k==='b'?'Teile den Motorstrom durch den maximalen Steuerstrom. Beide stehen in mA; das Ergebnis ist ein Faktor ohne Einheit.':'Die antiparallele Freilaufdiode bietet beim Abschalten einen Strompfad und begrenzt die Induktionsspannung.';break;
+      case 7: why=movement[exp];break;
+      case 8: why=k==='a'?({wire:'Bei sichtbarer Unterbrechung zuerst die Motorleitung prüfen (Versorgung vorher trennen).',polarity:'Bei dunkler LED und unklarer Orientierung zuerst die Polung prüfen.',sensor:'Bei fehlendem Kontrast zunächst Messbedingungen und Sensor kontrollieren.',short:'Ungewöhnliche Erwärmung: sofort Versorgung trennen und erst danach nach Kurzschlüssen suchen.'})[exp]:k==='b'?'Vor jedem Umstecken muss die Versorgung getrennt werden, sonst drohen Kurzschluss und Bauteilschäden.':'Nach der Korrektur erst Sichtprüfung, dann kontrolliert mit geeigneter Versorgung testen.';break;
+    }
+    return {ok,why,expected:labelValue(field,exp)};
+  };
+  TW.lineApplications={build,clean,check,labelValue,explain};
 })();
