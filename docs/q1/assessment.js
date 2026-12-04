@@ -41,24 +41,37 @@ function exampleFor(task){
 }
 function exampleGraphic(kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 310 78');svg.setAttribute('class','mission-example-svg');svg.setAttribute('role','img');
+ svg.setAttribute('class','mission-example-svg');svg.setAttribute('role','img');
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
  if(kind==='pair'){
-  svg.setAttribute('aria-label','Beispiel: zwei benachbarte Einsen bilden ein 2er-Paket');
+  svg.setAttribute('viewBox','0 0 310 78');svg.setAttribute('aria-label','Beispiel: zwei benachbarte Einsen bilden ein 2er-Paket');
   for(let i=0;i<4;i++){const x=28+(i%2)*56,y=10+Math.floor(i/2)*34;add('rect',{x,y,width:52,height:30,rx:4,fill:i<2?'#174b3c':'#152b40',stroke:i<2?'#69e0b0':'#526b86','stroke-width':i<2?'3':'1'});add('text',{x:x+26,y:y+20,'text-anchor':'middle',fill:'#eef5ff','font-size':'14'},i<2?'1':'0')}
   add('text',{x:155,y:45,fill:'#c8d8e8','font-size':'14'},'zwei benachbarte Einsen = 2er-Paket');
- }else{
-  svg.setAttribute('aria-label','Beispiel einer Schaltung mit zwei Gattern');
-  add('path',{d:'M8 22 H74 M8 54 H74 M142 38 H196 M260 38 H300',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
-  add('rect',{x:74,y:10,width:68,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
-  add('text',{x:108,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'AND');
-  add('rect',{x:196,y:16,width:64,height:44,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
-  add('text',{x:228,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'OR');
-  add('text',{x:8,y:17,fill:'#c8d8e8','font-size':'11'},'A');
-  add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
-  add('text',{x:162,y:28,fill:'#c8d8e8','font-size':'11'},'C');
-  add('text',{x:298,y:34,fill:'#c8d8e8','font-size':'11'},'Y');
+  return svg;
  }
+ if(['AND','OR','NOT','NAND','NOR','XOR','XNOR'].includes(kind)){
+  svg.setAttribute('viewBox','0 0 280 78');svg.setAttribute('aria-label',kind+'-Gatter-Beispiel');
+  const inv=['NOT','NAND','NOR','XNOR'].includes(kind),one=kind==='NOT';
+  add('path',{d:one?'M8 38 H78':'M8 22 H78 M8 54 H78',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
+  add('rect',{x:78,y:10,width:82,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
+  add('text',{x:119,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'14','font-weight':'700'},kind);
+  if(inv)add('circle',{cx:166,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
+  add('path',{d:'M'+(inv?171:160)+' 38 H246',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
+  add('text',{x:8,y:one?33:17,fill:'#c8d8e8','font-size':'11'},'A');
+  if(!one)add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
+  add('text',{x:249,y:34,fill:'#c8d8e8','font-size':'11'},'Y');
+  return svg;
+ }
+ svg.setAttribute('viewBox','0 0 310 78');svg.setAttribute('aria-label','Beispiel einer Schaltung mit zwei Gattern');
+ add('path',{d:'M8 22 H74 M8 54 H74 M142 38 H196 M260 38 H300',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
+ add('rect',{x:74,y:10,width:68,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
+ add('text',{x:108,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'AND');
+ add('rect',{x:196,y:16,width:64,height:44,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
+ add('text',{x:228,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'OR');
+ add('text',{x:8,y:17,fill:'#c8d8e8','font-size':'11'},'A');
+ add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
+ add('text',{x:162,y:28,fill:'#c8d8e8','font-size':'11'},'C');
+ add('text',{x:298,y:34,fill:'#c8d8e8','font-size':'11'},'Y');
  return svg;
 }
 function shuffledChoices(task){
@@ -80,9 +93,9 @@ function taskCard(task){
  head.append(el('div','eyebrow small',task.title||'Aufgabe'));
  if(task.weight)head.append(el('span','pill',task.weight+(payload.lesson.level===3?' %':' Punkt(e)')));
  section.append(head,el('p','muted',task.prompt||''));
- const example=exampleFor(task),card=el('aside','example-box'),title=el('strong','', 'Beispiel'),copy=el('p','',example.text);
+ const example=exampleFor(task),card=el('aside','example-box'),title=el('strong','','Beispiel · '+(task.title||'zur Frage')),copy=el('p','',example.text);
  card.append(title,copy);
- if(example.gate)card.append(exampleGraphic('chain'));
+ if(example.gate)card.append(exampleGraphic(example.gate));
  if(example.visual)card.append(exampleGraphic(example.visual));
  section.append(card);return section;
 }
