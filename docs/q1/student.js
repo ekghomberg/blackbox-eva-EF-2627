@@ -70,9 +70,9 @@ function render(){
  renderLessons();renderLevels();renderGrades();loadChallenge().catch(e=>{const p=document.createElement('p');p.className='bad';p.textContent='XP-Mission konnte nicht geladen werden: '+(e.message||'Verbindung fehlgeschlagen.');$('challengeBox').replaceChildren(p)});
 }
 async function refresh(){
- if(!courseId||!window.TW.cloud.hasSession()){login.classList.remove('hidden');dashboard.classList.add('hidden');return}
- try{data=await window.TW.api('logic/studentDashboard',{course:courseId});login.classList.add('hidden');dashboard.classList.remove('hidden');render()}
- catch(e){if(e.status===401||e.status===403||String(e.message).includes('NOT_JOINED')){courseId='';localStorage.removeItem(storageKey);login.classList.remove('hidden');dashboard.classList.add('hidden');say(status,'Melde dich bitte mit deinem Vornamen und dem Kurscode an.','')}else say(status,e.message||'Deine Daten konnten nicht geladen werden.','error')}
+ if(!courseId||!window.TW.cloud.hasSession()){document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden');return}
+ try{data=await window.TW.api('logic/studentDashboard',{course:courseId});login.classList.add('hidden');dashboard.classList.remove('hidden');document.body.classList.add('student-active');render()}
+ catch(e){if(e.status===401||e.status===403||String(e.message).includes('NOT_JOINED')){courseId='';localStorage.removeItem(storageKey);document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden');say(status,'Melde dich bitte mit deinem Vornamen und dem Kurscode an.','')}else say(status,e.message||'Deine Daten konnten nicht geladen werden.','error')}
 }
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('joinButton');button.disabled=true;say(status,'Anmeldung wird geprüft …');
@@ -83,7 +83,7 @@ $('loginForm').addEventListener('submit',async e=>{
  }catch(err){say(status,err.message||'Anmeldung fehlgeschlagen. Prüfe deine Verbindung.','error')}
  finally{button.disabled=false}
 });
-$('logoutButton').addEventListener('click',async()=>{try{await window.TW.api('student/logout')}catch{}courseId='';localStorage.removeItem(storageKey);dashboard.classList.add('hidden');login.classList.remove('hidden');say(status,'Du wurdest abgemeldet.','success')});
+$('logoutButton').addEventListener('click',async()=>{try{await window.TW.api('student/logout')}catch{}courseId='';localStorage.removeItem(storageKey);document.body.classList.remove('student-active');dashboard.classList.add('hidden');login.classList.remove('hidden');say(status,'Du wurdest abgemeldet.','success')});
 if(new URLSearchParams(location.search).get('login')==='1')say(status,'Melde dich an, um das angeforderte Level zu öffnen.');
 refresh();
 })();
