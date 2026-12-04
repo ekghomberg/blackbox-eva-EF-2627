@@ -65,7 +65,7 @@ header nav a:not(.button){display:inline-flex;align-items:center;min-height:38px
 #truth td,#truth th{height:27px;padding:1px 5px}
 #truth td:first-child{width:34px;color:#a9bdd5}
 #truth button.truth-value{width:42px;min-width:42px;min-height:25px;height:25px;margin:0;padding:0;border-radius:7px;font-size:14px;line-height:1}
-#truth button.truth-value[data-value="1"]{background:#145b41!important;border-color:#4cd49a!important;color:#d8fff0}
+.truth-value[data-value="1"]{background:#145b41!important;border-color:#4cd49a!important;color:#d8fff0}
 #truth button.truth-value[data-value="0"]{background:#243a52!important;color:#dbe8f5}
 #truth button.truth-value[data-value="?"]{background:#1b4664!important;border-style:dashed}
 .concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:10px 0}
