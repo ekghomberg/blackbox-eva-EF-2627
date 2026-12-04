@@ -24,11 +24,13 @@
     reflection: ''
   });
 
-  function showGate(message) {
+  function showGate(message, needsLogin = false) {
     $('studentApp').classList.add('lf-hidden');
     $('studentTools').classList.add('lf-hidden');
     $('loginGate').classList.remove('lf-hidden');
     $('gateMessage').textContent = message || '';
+    $('gateIntro').textContent = needsLogin ? 'Bitte melde dich im EF-Schülerbereich mit deinem Kurscode an.' : 'Der Lernpfad konnte gerade nicht geöffnet werden. Deine bestehende Anmeldung bleibt erhalten.';
+    $('gateRetry').classList.toggle('lf-hidden', needsLogin);
   }
 
   function normalizeState(raw) {
@@ -385,7 +387,7 @@
 
   async function init() {
     if (!TW.cloud.configured || !TW.cloud.hasSession()) {
-      showGate('Melde dich zuerst über den EF-Schülerbereich an.');
+      showGate('Melde dich zuerst über den EF-Schülerbereich an.', true);
       return;
     }
     try {
@@ -414,10 +416,11 @@
       $('syncStatus').textContent = 'Live · Lernstand geladen';
       render();
     } catch (e) {
-      showGate(e.message || 'Anmeldung abgelaufen. Melde dich im EF-Schülerbereich erneut an.');
+      showGate(e.message || 'Der Lernpfad konnte nicht geladen werden.', e.status === 401);
     }
   }
 
+  $('gateRetry').onclick = () => location.reload();
   $('refreshRelease').onclick = refreshProject;
   $('levelPickerBack').onclick = async event => {
     event.preventDefault();
