@@ -2,7 +2,7 @@
 (() => {
   const root=document.querySelector('[id^="depthCards"]');
   if(!root||!window.TW?.api)return;
-  const suffix=Number((root.id.match(/(\\d+)$/)||[])[1]);
+  const suffix=Number(root.id.slice('depthCards'.length));
   if(!Number.isFinite(suffix))return;
   const level=suffix+1;
   const course=localStorage.getItem('logic:q1-course')||'';
