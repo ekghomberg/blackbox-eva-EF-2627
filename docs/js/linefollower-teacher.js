@@ -73,7 +73,7 @@
       const row = document.createElement('tr');
       cell(row, item.name);
       const completed = Array.isArray(item.state.completed) ? item.state.completed.length : 0;
-      cell(row, completed + ' / 7');
+      cell(row, completed + ' / 7 · Anwendung '+Object.values(item.state.applications||{}).filter(x=>x.passed).length+'/8');
       const review = item.state.readyForReview === true;
       const reviewCell = cell(row, '');
       const reviewPill = document.createElement('span');
@@ -126,6 +126,27 @@
         list.append(li);
       });
       section.append(list);
+      if (TW.lineApplications) {
+        const task=TW.lineApplications.build(level.id,item.id);
+        const app=item.state.applications?.[String(level.id)];
+        const lab=document.createElement('div');lab.className='lf-application lf-application-review';
+        const title=document.createElement('h4');title.textContent='Anwendung · '+task.title+' · Variante '+task.variant;lab.append(title);
+        const context=document.createElement('p');context.textContent=task.caseText;lab.append(context);
+        const status=document.createElement('p');status.className=app?.passed?'lf-answer-ok':'';
+        status.textContent=app?.passed?'Bestanden · '+app.attempts+' Versuch(e)':app?'In Bearbeitung · '+app.attempts+' Versuch(e)':'Noch keine Anwendungsdaten (ggf. früherer Missionsabschluss).';lab.append(status);
+        const details=document.createElement('ul');
+        for(const f of task.fields){
+          const li=document.createElement('li'),value=app?.values?.[f.key];
+          const present=value!==undefined&&value!=='';
+          li.className=present?(TW.lineApplications.clean(f,value)===task.expected[f.key]?'lf-answer-ok':'lf-answer-wrong'):'';
+          li.textContent=f.label+': '+(present?TW.lineApplications.labelValue(f,value):'–')+' · Erwartet: '+TW.lineApplications.labelValue(f,task.expected[f.key]);
+          details.append(li);
+        }
+        lab.append(details);
+        const prompt=document.createElement('p');prompt.textContent=task.reason;lab.append(prompt);
+        const reason=document.createElement('p');reason.className='lf-app-reason';reason.textContent=app?.reason||'Noch keine Begründung.';lab.append(reason);
+        section.append(lab);
+      }
       body.append(section);
     }
     const reflection = document.createElement('section');
