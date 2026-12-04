@@ -107,3 +107,27 @@
 @media(max-width:850px){.lf-main-grid{grid-template-columns:1fr}.lf-map{position:static}.lf-map-list{grid-template-columns:repeat(2,minmax(0,1fr))}.lf-hero-inner{grid-template-columns:1fr .65fr}.lf-hero-art{max-width:280px}}
 @media(max-width:620px){.lf-wrap{padding:17px}.lf-top .wrap{align-items:flex-start;padding-top:10px;padding-bottom:10px}.lf-top-actions{justify-content:flex-end}.lf-top-actions .secondary{font-size:.88rem;padding:7px 10px}.lf-hero{padding:27px 0}.lf-hero-inner{grid-template-columns:1fr}.lf-hero-art{display:none}.lf-status-card{align-items:flex-start;flex-direction:column}.lf-progress-track{width:100%}.lf-map-list{grid-template-columns:1fr}.lf-lesson-header{flex-direction:column}.lf-options{grid-template-columns:1fr}.lf-slider-grid{grid-template-columns:1fr}.lf-project-checklist{grid-template-columns:1fr}.lf-lesson-actions{align-items:stretch}.lf-lesson-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.lf-page *{scroll-behavior:auto!important;transition:none!important}}
+
+/* EF application labs */
+.lf-application{margin:20px 0;padding:18px;border:1px solid #9dbdaa;border-radius:16px;background:#f2f8f3;color:var(--lf-ink)}
+.lf-application h3,.lf-application h4{margin:6px 0 8px;font-size:1.15rem;line-height:1.35}
+.lf-application p{margin:6px 0 12px;line-height:1.5}
+.lf-app-graphic{padding:10px 14px;margin:12px 0;background:#fff;border:1px solid var(--lf-line);border-radius:12px;display:grid;gap:6px}
+.lf-app-graphic svg{display:block;width:min(100%,360px);height:auto;margin:auto}
+.lf-app-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.lf-app-field{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:650;font-size:.95rem;margin-bottom:8px}
+.lf-app-field .formfield{box-sizing:border-box;width:100%;max-width:100%;min-height:44px;font:inherit;font-weight:400;background:#fff;color:var(--lf-ink);padding:9px;border:1px solid #8da49a;border-radius:8px}
+.lf-app-field select{white-space:normal}
+.lf-app-field input[type=range]{padding:4px;accent-color:var(--lf-moss)}
+.lf-app-field textarea{resize:vertical;min-height:84px}
+.lf-app-range-output{font-size:.85rem;font-weight:500;line-height:1.4}
+.lf-app-status{font-size:.9rem;color:var(--lf-muted);font-weight:600}
+.lf-app-meter-row{display:grid;grid-template-columns:65px minmax(0,1fr) 55px;gap:10px;align-items:center;font-size:.9rem}
+.lf-app-meter{height:14px;border-radius:8px;background:#e5ebe7;overflow:hidden}
+.lf-app-meter span{display:block;height:100%;background:#3e7659;border-radius:8px}
+.lf-app-robot{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:260px;width:100%;margin:auto}
+.lf-app-sensor{border:2px solid #74877e;border-radius:8px;text-align:center;padding:7px;font-size:.9rem;font-weight:700}
+.lf-app-sensor.dark{background:#263b32;color:#fff}.lf-app-sensor.light{background:#fff;color:#20392e}
+.lf-app-chassis{grid-column:span 2;text-align:center;background:#d7e5da;padding:12px;border-radius:12px;font-weight:700}
+.lf-application-review{margin:10px 0;padding:12px}.lf-app-reason{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:8px;padding:10px}
+@media(max-width:620px){.lf-app-fields{grid-template-columns:1fr}.lf-application{padding:12px}}
