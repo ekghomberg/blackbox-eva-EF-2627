@@ -125,7 +125,7 @@
               feedback.textContent=err.message||'Die Antwort konnte nicht gespeichert werden.';
               choices.querySelectorAll('button').forEach(b=>b.disabled=false);
             }
-          }))));
+          })));
           box.append(choices);
         }
         root.append(box);
