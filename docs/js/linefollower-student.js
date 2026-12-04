@@ -196,6 +196,7 @@
       button.disabled = isLocked;
       button.onclick = () => {
         state.answers[key] = optionIndex;
+        delete state.scores[String(level.id)];
         const prior = $('resultBox');
         if (prior) prior.remove();
         renderLesson();
@@ -211,6 +212,12 @@
     hintText.textContent = question.hint;
     hint.append(summary, hintText);
     card.append(title, options, hint);
+    if(Number.isInteger(state.scores[String(level.id)]) && Number.isInteger(saved)){
+      const feedback=document.createElement('div');feedback.className='lf-field-feedback '+(saved===question.correct?'ok':'wrong');feedback.setAttribute('role','status');
+      const heading=document.createElement('strong');heading.textContent=saved===question.correct?'✓ Richtig':'✗ Deine Antwort ist nicht richtig';feedback.append(heading);
+      const explanation=document.createElement('p');explanation.textContent=(saved===question.correct?'':('Deine Auswahl: '+question.choices[saved]+'. Richtig ist: '+question.choices[question.correct]+'. '))+question.why;feedback.append(explanation);
+      card.append(feedback);
+    }
     return card;
   }
 
@@ -260,7 +267,7 @@
     }else{graphic.append(el('strong','Fehler beobachten → gezielt prüfen → sicher korrigieren → erneut testen'));}
     section.append(graphic);
     const fields=el('div',undefined,'lf-app-fields');
-    const controls=new Map();
+    const controls=new Map(), fieldFeedback=new Map();
     const update=(field,value)=>{entry.values[field]=value;state.applications[key]=entry;saveSoon();};
     for(const f of task.fields){
       const label=el('label',f.label+(f.unit?' ('+f.unit+')':''),'lf-app-field');
@@ -280,6 +287,7 @@
         const preview=()=>{const t=Number(input.value);output.textContent=t+' % · Dunkelwert '+(v.dark<t?'erkannt':'nicht erkannt')+' · Hellwert '+(v.light<t?'falsch als dunkel erkannt':'richtig als hell erkannt');};
         preview();label.append(output);input.oninput=()=>{update(f.key,input.value);preview();};
       }else input.oninput=()=>update(f.key,input.value);
+      const feedback=el('span',undefined,'lf-field-feedback');feedback.hidden=true;feedback.setAttribute('role','status');label.append(feedback);fieldFeedback.set(f.key,feedback);
       fields.append(label);
     }
     section.append(fields);
@@ -323,9 +331,26 @@
       experiment.append(button,preview);section.append(experiment);
     }
     const reasonLabel=el('label',task.reason,'lf-app-field'),reason=el('textarea');
-    reason.className='formfield';reason.rows=3;reason.maxLength=1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason;reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
+    reason.className='formfield';reason.rows=3;reason.maxLength=level.id===8?1000:1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason||(level.id===8?state.reflection:'')||'';reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
     const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Pflichtaufgabe · Alle Eingaben und eine Begründung (mindestens 30 Zeichen) sind erforderlich.','lf-app-status');
     status.setAttribute('role','status');
+    const reasonFeedback=el('p',undefined,'lf-field-feedback');reasonFeedback.hidden=true;reasonLabel.append(reasonFeedback);
+    const paintFeedback=()=>{
+      let failures=0;
+      for(const f of task.fields){
+        const result=TW.lineApplications.explain(task,f,controls.get(f.key).value),msg=fieldFeedback.get(f.key),input=controls.get(f.key);
+        if(!result.ok)failures++;
+        msg.hidden=false;msg.className='lf-field-feedback '+(result.ok?'ok':'wrong');
+        msg.textContent=(result.ok?'✓ Richtig. ':'✗ '+(input.value?'Überprüfe deine Eingabe. ':'Noch nicht ausgefüllt. '))+result.why;
+        input.setAttribute('aria-invalid',String(!result.ok));input.classList.toggle('lf-input-error',!result.ok);input.classList.toggle('lf-input-ok',result.ok);
+      }
+      const missing=Math.max(0,30-reason.value.trim().length);
+      reasonFeedback.hidden=false;reasonFeedback.className='lf-field-feedback '+(missing?'wrong':'ok');
+      reasonFeedback.textContent=missing?'✗ Deine Begründung ist noch '+missing+' Zeichen zu kurz. Schreibe einen vollständigen Satz zum fachlichen Zusammenhang.':'✓ Begründung erfasst. Den Inhalt prüft deine Lehrkraft.';
+      reason.setAttribute('aria-invalid',String(!!missing));reason.classList.toggle('lf-input-error',!!missing);reason.classList.toggle('lf-input-ok',!missing);
+      return failures+(missing?1:0);
+    };
+    if(entry.passed||entry.attempts)paintFeedback();
     const button=el('button',entry.passed?'Anwendung bestanden ✓':'Anwendung prüfen');button.type='button';button.disabled=entry.passed;
     button.onclick=async()=>{
       if(conflict)return;
@@ -333,8 +358,11 @@
       entry.reason=reason.value.trim();entry.attempts=Math.min(1000,entry.attempts+1);
       entry.passed=TW.lineApplications.check(task,entry.values,entry.reason);
       state.applications[key]=entry;
-      if(entry.passed){renderLesson();saveSoon();await saveNow();}
-      else{status.textContent='Noch nicht bestanden · Versuch '+entry.attempts+'. Kontrolliere Rechnung, Auswahl und Begründung (mindestens 30 Zeichen).';saveSoon();}
+      const failures=paintFeedback();
+      if(entry.passed){
+        if(level.id===8&&!state.readyForReview&&entry.reason.length<=1000)state.reflection=entry.reason;
+        renderLesson();saveSoon();await saveNow();
+      }else{status.textContent='Noch '+failures+' Eingabe(n) zu überarbeiten · Versuch '+entry.attempts+'. Die markierten Felder zeigen dir, was fehlt.';saveSoon();}
     };
     section.append(button,status);return section;
   }
@@ -383,26 +411,11 @@
       quiz.append(makeQuestion(level, level.questions[index], index, displayIndex));
     });
     root.append(quiz);
+    if(!passed){const quizCheck=document.createElement('button');quizCheck.type='button';quizCheck.className='secondary';quizCheck.textContent='Wissenscheck prüfen';quizCheck.onclick=()=>checkLevel(level,true);root.append(quizCheck);}
     if (TW.lineApplications) root.append(renderApplication(level));
 
-    if (level.id === 8) {
-      const safety = document.createElement('div');
-      safety.className = 'lf-safety-note';
-      safety.innerHTML = '<strong>Erklärfeld:</strong> Beschreibe in mindestens 30 Zeichen den Weg vom Sensor bis zum Motor und nenne zwei Prüfungen, die du vor dem Einschalten durchführst.';
-      const reflection = document.createElement('textarea');
-      reflection.id = 'reflection';
-      reflection.className = 'formfield';
-      reflection.rows = 4;
-      reflection.maxLength = 1000;
-      reflection.placeholder = 'Meine Erklärung …';
-      reflection.value = state.reflection || '';
-      reflection.disabled = state.readyForReview;
-      reflection.setAttribute('aria-label', 'Erklärung für die Lehrkraft');
-      reflection.oninput = () => {
-        state.reflection = reflection.value;
-        saveSoon();
-      };
-      root.append(safety, reflection);
+    if(level.id===8 && state.readyForReview && state.reflection){
+      const safety=document.createElement('p');safety.className='lf-safety-note';safety.textContent='Gespeicherte Erklärung vor dem Bau: '+state.reflection;root.append(safety);
     }
 
     const actions = document.createElement('div');
@@ -437,7 +450,7 @@
       result.id = 'resultBox';
       result.className = 'lf-result ' + (previousScore >= 3 ? 'pass' : 'retry');
       result.textContent = previousScore >= 3
-        ? 'Geschafft: ' + previousScore + ' von 4 richtig. ' + (level.id === 8 ? (state.readyForReview ? 'Deine Lehrkraft kann den Praxisbau jetzt prüfen.' : 'Ergänze noch deine Erklärung mit mindestens 30 Zeichen.') : 'Die nächste Mission ist freigeschaltet.')
+        ? 'Wissenscheck bestanden: ' + previousScore + ' von 4 richtig. ' + (passed ? (level.id === 8 ? 'Deine Lehrkraft kann den Praxisbau jetzt prüfen.' : 'Die nächste Mission ist freigeschaltet.') : 'Anwendungslabor prüfen und anschließend Mission abschließen.')
         : previousScore + ' von 4 richtig. Du brauchst mindestens 3. Ändere deine Antworten und prüfe noch einmal.';
       root.append(result);
     }
@@ -450,8 +463,8 @@
     }
   }
 
-  async function checkLevel(level) {
-    if (!state.applications?.[String(level.id)]?.passed) {showMessage('Bearbeite und prüfe zuerst das Anwendungslabor dieser Mission.');const app=document.querySelector('.lf-application');if(app)app.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  async function checkLevel(level, quizOnly=false) {
+
     const keys = level.questions.map((q, i) => 'l' + level.id + 'q' + (i + 1));
     if (keys.some(key => !Number.isInteger(state.answers[key]))) {
       showMessage('Beantworte zuerst alle vier Fragen.');
@@ -459,15 +472,16 @@
     }
     const score = level.questions.reduce((sum, q, i) => sum + (state.answers[keys[i]] === q.correct ? 1 : 0), 0);
     const attemptKey = String(level.id);
-    state.attempts[attemptKey] = Math.min(100,(state.attempts[attemptKey] || 0) + 1);
+    if(!Number.isInteger(state.scores[attemptKey])||quizOnly)state.attempts[attemptKey] = Math.min(100,(state.attempts[attemptKey] || 0) + 1);
     state.scores[attemptKey] = score;
+    if(quizOnly||score<3||!state.applications?.[attemptKey]?.passed){saveSoon();renderLesson();if(!quizOnly&&score>=3)showMessage('Wissenscheck bestanden. Prüfe jetzt noch das Anwendungslabor.');else showMessage('Wissenscheck: '+score+' von 4 richtig. Die Erklärungen stehen direkt bei den Fragen.');await saveNow();return;}
     if (level.id <= 7 && score >= 3) {
       if (!state.completed.includes(level.id)) state.completed.push(level.id);
       state.completed.sort((a, b) => a - b);
-      activeLevel = Math.min(8, level.id + 1);
       state.activeLevel = activeLevel;
     }
     if (level.id === 8) {
+      if(!state.readyForReview && String(state.reflection||'').trim().length<30)state.reflection=String(state.applications['8'].reason||'').slice(0,1000);
       if (score >= 3 && String(state.reflection || '').trim().length >= 30 && state.completed.length === 7) {
         state.readyForReview = true;
       } else {
@@ -477,6 +491,7 @@
     saveSoon();
     render();
     await saveNow();
+    const result=$('resultBox');if(result)result.scrollIntoView({behavior:'smooth',block:'center'});
   }
 
   function showMessage(message) {
