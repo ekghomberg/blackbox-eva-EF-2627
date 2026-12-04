@@ -14,7 +14,7 @@ if(!level){document.body.style.visibility='visible';return}
 const course=localStorage.getItem('logic:q1-course');
 if(!course||!window.TW.cloud.hasSession()){const next=new URL(home.href);next.searchParams.set('login','1');next.searchParams.set('level',String(level));location.replace(next.href);return}
 window.TW.api('logic/studentDashboard',{course}).then(d=>{
- if(!(d.levels||[]).includes(level)){gate('Level gesperrt','Dieses Level ist in deinem Kurs noch nicht freigeschaltet. Deine Lehrkraft kann die Freigabe im Dashboard ändern.');return}
+ if(!(d.levels||[]).includes(level)){const configured=(d.configuredLevels||d.levels||[]).includes(level);const message=level>1&&configured?'Schließe zuerst die drei Kernstationen in Level 0'+(level-1)+' ab (Discover, Training und Challenge). Danach wird dieses Level freigeschaltet.':configured?'Dieses Level wird nach dem Kernpfad des vorherigen Levels freigeschaltet.':'Dieses Level ist von der Lehrkraft noch nicht für den Kurs freigegeben.';gate('Level gesperrt',message);return}
  document.body.style.visibility='visible';
  const main=document.querySelector('main');if(!main)return;
  const nav=document.createElement('p');nav.className='logic-nav';const a=document.createElement('a');a.href=home.href;a.textContent='← Kursdashboard';const tag=document.createElement('span');tag.textContent='TRAININGSMODUS · '+(level===1?'LOGIKGATTER':level===2?'SCHALTNETZE':level===3?'KV-DIAGRAMME':'SPEICHER');nav.append(a,document.createTextNode('  ·  '),tag);main.prepend(nav);
