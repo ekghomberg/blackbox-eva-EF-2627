@@ -90,5 +90,5 @@ try{
  if(!lessonId||!courseId||!window.TW.cloud.hasSession()){location.replace('index.html?login=1');return}
  payload=await window.TW.api('logic/start',{lesson:lessonId});
  render();
-}catch(err){$('loading').textContent=err.status===401||err.status===403?'Diese Mission ist nicht verfügbar. Prüfe deine Anmeldung, Kursfreigabe und den Status der Stunde.':err.message||'Die Mission konnte nicht geladen werden.'}
+}catch(err){$('loading').textContent=String(err.message||'').includes('LEVEL_LOCKED')?'Schließe zuerst den Kernpfad des vorherigen Levels ab.':err.status===401||err.status===403?'Diese Mission ist nicht verfügbar. Prüfe deine Anmeldung, Kursfreigabe und den Status der Stunde.':err.message||'Die Mission konnte nicht geladen werden.'}
 })();
