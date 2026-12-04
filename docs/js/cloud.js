@@ -47,7 +47,7 @@ case 'wp/photoDelete':return rpc('tw_wp_photo_delete',{p_photo:data.id,p_revisio
 case 'wp/grade':return rpc('tw_wp_grade',{p_course:course,p_student:data.id,p_points:data.points,p_feedback:data.feedback,p_project_revision:data.projectRevision,p_revision:data.revision,p_publish:data.publish});
 case 'wp/withdraw':return rpc('tw_wp_withdraw',{p_course:course,p_student:data.id,p_revision:data.revision});
 case 'teacher/delete':return rpc('tw_delete_student',{p_id:data.id,p_course:course});
-case 'logic/join':return rpc('logic_join',{p_name:data.name,p_code:data.code});
+case 'logic/join':{if(!read())await sign('signup',{data:{}});return rpc('logic_join',{p_name:data.name,p_code:data.code})}
 case 'logic/studentDashboard':return rpc('logic_student_dashboard',{p_course:data.course||null});
 case 'logic/gradeMy':return rpc('logic_grade_my',{p_course:data.course||null});
 case 'logic/start':return rpc('logic_start',{p_lesson:data.lesson});
