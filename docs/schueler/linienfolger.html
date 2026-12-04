@@ -24,8 +24,8 @@
   <div id="loginGate" class="lf-gate">
     <p class="lf-kicker">EF-Technik · Lernpfad</p>
     <h1>Mission Linienfolger</h1>
-    <p>Bitte melde dich zuerst im EF-Schülerbereich mit deinem Kurscode an. Danach kannst du hier mit deinem persönlichen Lernstand weiterarbeiten.</p>
-    <div class="lf-gate-actions"><a class="button" href="index.html">Zum EF-Schülerbereich</a><a class="secondary" href="../index.html">Zur Startseite</a></div>
+    <p id="gateIntro">Deine EF-Anmeldung und dein Lernstand werden geprüft …</p>
+    <div class="lf-gate-actions"><button class="secondary lf-hidden" id="gateRetry" type="button">Erneut versuchen</button><a class="button" href="index.html">Zum EF-Schülerbereich</a><a class="secondary" href="../index.html">Zur Startseite</a></div>
     <p id="gateMessage" class="lf-small" role="status"></p>
   </div>
 
@@ -102,7 +102,7 @@
 
   <script src="../js/common.js?v=5.3" defer></script>
   <script src="../js/cloud-config.js" defer></script>
-  <script src="../js/cloud.js?v=7.1" defer></script>
-  <script src="../js/linefollower-student.js?v=1.0" defer></script>
+  <script src="../js/cloud.js?v=7.2-lf" defer></script>
+  <script src="../js/linefollower-student.js?v=1.1" defer></script>
 </body>
 </html>
