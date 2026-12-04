@@ -12,6 +12,21 @@
   let dirty = false;
   let conflict = false;
   let activeLevel = 1;
+  let studentSeed = '';
+
+  // Stable per-student permutations. Original question and answer indices
+  // remain the canonical identifiers for storage, grading and teacher review.
+  function shuffleIndices(count, seed) {
+    let h = 2166136261;
+    for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const indices = Array.from({length: count}, (_, i) => i);
+    for (let i = count - 1; i > 0; i--) {
+      h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor(h / 4294967296 * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    return indices;
+  }
 
   const blankState = () => ({
     version: 1,
@@ -155,18 +170,19 @@
     renderProgress();
   }
 
-  function makeQuestion(level, question, index) {
+  function makeQuestion(level, question, index, displayIndex) {
     const card = document.createElement('article');
     card.className = 'lf-question';
     const title = document.createElement('p');
     title.className = 'lf-question-title';
-    title.textContent = (index + 1) + '. ' + question.q;
+    title.textContent = (displayIndex + 1) + '. ' + question.q;
     const options = document.createElement('div');
     options.className = 'lf-options';
     const key = 'l' + level.id + 'q' + (index + 1);
     const saved = state.answers[key];
     const isLocked = state.completed.includes(level.id) || (level.id === 8 && state.readyForReview);
-    question.choices.forEach((choice, optionIndex) => {
+    shuffleIndices(question.choices.length, studentSeed + '|lf|' + key + '|options').forEach(optionIndex => {
+      const choice = question.choices[optionIndex];
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'lf-option';
@@ -250,7 +266,10 @@
 
     const quiz = document.createElement('div');
     quiz.className = 'lf-quiz';
-    level.questions.forEach((question, index) => quiz.append(makeQuestion(level, question, index)));
+    // Mission order is fixed; only independent questions within a mission move.
+    shuffleIndices(level.questions.length, studentSeed + '|lf|mission|' + level.id).forEach((index, displayIndex) => {
+      quiz.append(makeQuestion(level, level.questions[index], index, displayIndex));
+    });
     root.append(quiz);
 
     if (level.id === 8) {
@@ -392,6 +411,7 @@
     }
     try {
       const identity = await TW.api('student/me');
+      studentSeed = String(identity.identity.id);
       const module = await TW.api('student/module');
       if (module !== 'blackbox') {
         showGate('Dieser Lernpfad gehört zum EF-Technik-Kurs. Öffne den EF-Kurscode deiner Lehrkraft.');
