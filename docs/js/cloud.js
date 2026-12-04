@@ -65,6 +65,53 @@ case 'logic/lessonOpen':return rpc('logic_lesson_set_open',{p_lesson:data.lesson
 case 'logic/overview':return rpc('logic_overview',{p_course:data.course});
 case 'logic/attemptDetail':return rpc('logic_attempt_detail',{p_lesson:data.lesson,p_student:data.student});
 case 'logic/review':return rpc('logic_review',{p_lesson:data.lesson,p_student:data.student,p_grade:data.grade,p_publish:data.publish,p_feedback:data.feedback});
+case 'logic/feedbackSubmit':return rpc('logic_feedback_submit',{p_course:data.course,p_page:data.page,p_level:data.level,p_category:data.category,p_message:data.message});
+case 'logic/feedbackList':return rpc('logic_feedback_list',{p_course:data.course});
+case 'logic/feedbackReview':return rpc('logic_feedback_review',{p_course:data.course,p_feedback:data.feedback,p_reviewed:data.reviewed});
 case 'teacher/logout':return logout();
 default:throw error('Unbekannte Schnittstelle.',404)}};
+
+function mountQ1Feedback(){
+ if(role!=='student'||!location.pathname.toLowerCase().includes('/q1/'))return;
+ let page='home',level=null,pageName='Kursübersicht';
+ const path=location.pathname.toLowerCase();
+ if(path.includes('/lockdown/')){page='level-3';level=3;pageName='Level 3 · Operation Lockdown'}
+ else if(path.endsWith('/gatter.html')){page='level-1';level=1;pageName='Level 1 · Logikgatter'}
+ else if(path.endsWith('/anwendung.html')){page='level-2';level=2;pageName='Level 2 · Schaltnetze'}
+ else if(path.endsWith('/speicher.html')){page='level-4';level=4;pageName='Level 4 · Speicher'}
+ else if(path.includes('assessment')){page='assessment';pageName='Wissenscheck'}
+ const style=document.createElement('style');
+ style.textContent='.qfb-open{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:1000;min-height:46px;padding:10px 16px;border:1px solid #64c8e4;border-radius:999px;background:#15516a;color:#effaff;font:700 15px/1.2 system-ui,sans-serif;box-shadow:0 6px 24px #0007;cursor:pointer;touch-action:manipulation}.qfb-open:hover{filter:brightness(1.12)}.qfb-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:1px solid #38536f;border-radius:18px;background:#102038;color:#eef5ff;font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 24px 70px #0009;overflow:auto}.qfb-dialog::backdrop{background:#020811c9}.qfb-dialog *{box-sizing:border-box}.qfb-dialog h2{margin:0 0 6px;font-size:1.35rem}.qfb-dialog p{color:#b4c7dc}.qfb-dialog label{display:block;margin:12px 0 6px;font-weight:700}.qfb-dialog select,.qfb-dialog textarea{display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid #526c88;border-radius:10px;background:#091525;color:#f5f8ff;font:inherit}.qfb-dialog textarea{min-height:120px;resize:vertical}.qfb-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}.qfb-actions button{min-height:44px;padding:9px 14px;border:1px solid #4f7394;border-radius:10px;background:#1a304a;color:#f4f8ff;font:700 15px system-ui,sans-serif;touch-action:manipulation}.qfb-actions button[type=submit]{background:#246d89;border-color:#59b8d5}.qfb-actions button:disabled{opacity:.55}.qfb-status{min-height:1.45em;margin:.7rem 0 0;color:#9be5be}.qfb-status.error{color:#ff9ba2}.qfb-note{font-size:.92rem}.qfb-context{font-weight:700;color:#70dbf3!important}@media print{.qfb-open,.qfb-dialog{display:none!important}}';
+ document.head.append(style);
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='qfb-open';trigger.textContent='💡 Rückmeldung';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label','Rückmeldung zur LogicWerkstatt geben');
+ const dialog=document.createElement('dialog');dialog.className='qfb-dialog';dialog.setAttribute('aria-labelledby','qfb-title');
+ dialog.innerHTML='<h2 id="qfb-title">Hilf mit, die LogicWerkstatt zu verbessern</h2><p class="qfb-context" id="qfb-page"></p><p class="qfb-note">Melde Fehler, unklare Aufgaben oder Ideen. Deine Rückmeldung wird ohne deinen Namen an die Lehrkraft gesendet. Bitte keine Namen oder persönlichen Angaben eintragen.</p><form><label for="qfb-category">Worum geht es?</label><select id="qfb-category" name="category" required><option value="">Bitte auswählen</option><option>Fehler entdeckt</option><option>Aufgabe unklar</option><option>Verbesserungsidee</option><option>Das gefällt mir</option></select><label for="qfb-message">Deine Rückmeldung</label><textarea id="qfb-message" name="message" minlength="8" maxlength="1000" required placeholder="Was ist passiert oder was würdest du ändern?"></textarea><div class="qfb-actions"><button type="button" data-qfb-close>Schließen</button><button type="submit">Rückmeldung senden</button></div><p class="qfb-status" role="status" aria-live="polite"></p></form>';
+ document.body.append(trigger,dialog);
+ const form=dialog.querySelector('form'),status=dialog.querySelector('.qfb-status'),send=form.querySelector('button[type=submit]');
+ dialog.querySelector('#qfb-page').textContent='Seite: '+pageName;
+ const close=()=>{if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.removeAttribute('open')};
+ trigger.addEventListener('click',()=>{
+  const ready=!!(TW.cloud&&TW.cloud.hasSession()&&localStorage.getItem('logic:q1-course'));
+  form.querySelectorAll('select,textarea,button[type=submit]').forEach(el=>el.disabled=!ready);
+  status.className='qfb-status'+(ready?'':' error');
+  status.textContent=ready?'':'Bitte melde dich zuerst auf der Kursübersicht mit deinem Vornamen und Kurscode an.';
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+ });
+ dialog.querySelector('[data-qfb-close]').addEventListener('click',close);
+ dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const courseId=localStorage.getItem('logic:q1-course');
+  if(!courseId||!TW.cloud.hasSession()){status.className='qfb-status error';status.textContent='Bitte melde dich zuerst auf der Kursübersicht an.';return}
+  send.disabled=true;status.className='qfb-status';status.textContent='Wird gesendet …';
+  try{
+   const result=await TW.api('logic/feedbackSubmit',{course:courseId,page,level,category:form.elements.category.value,message:form.elements.message.value.trim()});
+   if(!result||!result.ok)throw error('Deine Rückmeldung konnte nicht gespeichert werden.',400);
+   status.className='qfb-status';status.textContent='Danke! Deine Rückmeldung wurde an die Lehrkraft gesendet.';form.reset();
+  }catch(err){status.className='qfb-status error';status.textContent=err.message||'Senden fehlgeschlagen. Prüfe bitte die Verbindung.'}
+  finally{send.disabled=false}
+ });
+}
+mountQ1Feedback();
 })();
