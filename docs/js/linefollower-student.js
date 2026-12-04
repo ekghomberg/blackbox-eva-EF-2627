@@ -215,7 +215,7 @@
     if(Number.isInteger(state.scores[String(level.id)]) && Number.isInteger(saved)){
       const feedback=document.createElement('div');feedback.className='lf-field-feedback '+(saved===question.correct?'ok':'wrong');feedback.setAttribute('role','status');
       const heading=document.createElement('strong');heading.textContent=saved===question.correct?'✓ Richtig':'✗ Deine Antwort ist nicht richtig';feedback.append(heading);
-      const explanation=document.createElement('p');explanation.textContent=(saved===question.correct?'':('Deine Auswahl: '+question.choices[saved]+'. Richtig ist: '+question.choices[question.correct]+'. '))+question.why;feedback.append(explanation);
+      const explanation=document.createElement('p');explanation.textContent=(saved===question.correct?'':('Deine Auswahl: '+question.choices[saved]+'. '+(question.whyWrong||question.hint||'')+' Richtig ist: '+question.choices[question.correct]+'. '))+question.why;feedback.append(explanation);
       card.append(feedback);
     }
     return card;
