@@ -36,7 +36,8 @@
     attempts: {},
     scores: {},
     readyForReview: false,
-    reflection: ''
+    reflection: '',
+    applications: {}
   });
 
   function showGate(message, needsLogin = false) {
@@ -59,7 +60,8 @@
       attempts: raw.attempts && typeof raw.attempts === 'object' ? raw.attempts : {},
       scores: raw.scores && typeof raw.scores === 'object' ? raw.scores : {},
       readyForReview: raw.readyForReview === true,
-      reflection: typeof raw.reflection === 'string' ? raw.reflection : ''
+      reflection: typeof raw.reflection === 'string' ? raw.reflection : '',
+      applications: raw.applications && typeof raw.applications === 'object' && !Array.isArray(raw.applications) ? raw.applications : {}
     };
   }
 
@@ -227,6 +229,72 @@
     thresholdInput.oninput = () => renderSensorDemo(demo);
   }
 
+  function renderApplication(level) {
+    const task = TW.lineApplications.build(level.id, studentSeed);
+    const key = String(level.id);
+    const entry = state.applications[key] || {values:{}, reason:'', attempts:0, passed:false};
+    const oldComplete = state.completed.includes(level.id) || (level.id===8 && state.readyForReview);
+    const section = document.createElement('section');
+    section.className = 'lf-application';
+    const el = (tag, text, cls) => {const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+    section.append(el('div','ANWENDUNGSLABOR · Variante '+task.variant,'lf-level-label'),el('h3',task.title),el('p',task.caseText));
+    const graphic=el('div',undefined,'lf-app-graphic');
+    const v=task.visual;
+    if(v.type==='robot'){
+      graphic.innerHTML='<div class="lf-app-robot"><span class="lf-app-sensor '+(v.left?'dark':'light')+'">L · '+(v.left?'dunkel':'hell')+'</span><span class="lf-app-sensor '+(v.right?'dark':'light')+'">R · '+(v.right?'dunkel':'hell')+'</span><div class="lf-app-chassis">◀ &nbsp; Roboter &nbsp; ▶</div></div>';
+    }else if(v.type==='circuit'||v.type==='led'){
+      graphic.innerHTML='<svg viewBox="0 0 320 110" role="img" aria-label="Vereinfachte Reihenschaltung"><path d="M45 45V18H132 M188 18H275V92H45V62" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M29 45H61M36 62H54" stroke="currentColor" stroke-width="3"/><rect x="132" y="6" width="56" height="24" rx="3" fill="#f3d9a1" stroke="#70562e"/><text x="160" y="22" text-anchor="middle" font-size="12" fill="#172d2a">'+(v.type==='circuit'?v.r+' Ω':'R ?')+'</text><text x="8" y="82" font-size="13" fill="currentColor">'+v.u+' V</text>'+(v.type==='led'?'<path d="M263 40L287 40L275 61Z M263 62H287 M290 44L301 33M291 54L302 43" fill="#e2bb51" stroke="#70562e" stroke-width="2"/><text x="217" y="79" font-size="12" fill="currentColor">LED '+v.led+' V</text>':'')+'</svg>';
+    }else if(v.type==='bars'||v.type==='calibrate'){
+      for(const [name,value] of [['Dunkel',v.dark],['Hell',v.light]]){
+        const row=el('div',undefined,'lf-app-meter-row'),bar=el('div',undefined,'lf-app-meter'),fill=el('span');fill.style.width=value+'%';bar.append(fill);row.append(el('span',name),bar,el('strong',value+' %'));graphic.append(row);
+      }
+    }else if(v.type==='switch'){
+      graphic.append(el('strong','Steuersignal '+(v.high?'HIGH':'LOW')+' → Transistor → Motor'),el('p','Steuerstrom max. '+v.control+' mA · Motorstrom '+v.motor+' mA'));
+    }else if(v.type==='drive'){
+      graphic.append(el('strong','Sensor links + Sensor rechts → Fahrbefehl → erneute Messung'));
+    }else{graphic.append(el('strong','Fehler beobachten → gezielt prüfen → sicher korrigieren → erneut testen'));}
+    section.append(graphic);
+    const fields=el('div',undefined,'lf-app-fields');
+    const controls=new Map();
+    const update=(field,value)=>{entry.values[field]=value;state.applications[key]=entry;saveSoon();};
+    for(const f of task.fields){
+      const label=el('label',f.label+(f.unit?' ('+f.unit+')':''),'lf-app-field');
+      let input;
+      if(f.type==='select'){
+        input=el('select');input.append(new Option('Bitte auswählen …',''));
+        shuffleIndices(f.choices.length,studentSeed+'|application|'+key+'|'+f.key).forEach(i=>{const [value,name]=f.choices[i];input.append(new Option(name,value));});
+        input.value=entry.values[f.key]??'';
+      }else{
+        input=el('input');input.type=f.type==='range'?'range':'text';
+        if(f.type==='range'){input.min='0';input.max='100';input.step='1';input.value=entry.values[f.key]??'50';}
+        else {input.inputMode='decimal';input.maxLength=20;input.placeholder='Wert eingeben';input.value=entry.values[f.key]??'';}
+      }
+      input.className='formfield';input.disabled=entry.passed;label.append(input);controls.set(f.key,input);
+      if(f.type==='range'){
+        const output=el('span',undefined,'lf-app-range-output');
+        const preview=()=>{const t=Number(input.value);output.textContent=t+' % · Dunkelwert '+(v.dark<t?'erkannt':'nicht erkannt')+' · Hellwert '+(v.light<t?'falsch als dunkel erkannt':'richtig als hell erkannt');};
+        preview();label.append(output);input.oninput=()=>{update(f.key,input.value);preview();};
+      }else input.oninput=()=>update(f.key,input.value);
+      fields.append(label);
+    }
+    section.append(fields);
+    const reasonLabel=el('label',task.reason,'lf-app-field'),reason=el('textarea');
+    reason.className='formfield';reason.rows=3;reason.maxLength=1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason;reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
+    const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Pflichtaufgabe · Alle Eingaben und eine Begründung (mindestens 30 Zeichen) sind erforderlich.','lf-app-status');
+    status.setAttribute('role','status');
+    const button=el('button',entry.passed?'Anwendung bestanden ✓':'Anwendung prüfen');button.type='button';button.disabled=entry.passed;
+    button.onclick=async()=>{
+      if(conflict)return;
+      for(const f of task.fields)entry.values[f.key]=TW.lineApplications.clean(f,controls.get(f.key).value);
+      entry.reason=reason.value.trim();entry.attempts=Math.min(1000,entry.attempts+1);
+      entry.passed=TW.lineApplications.check(task,entry.values,entry.reason);
+      state.applications[key]=entry;
+      if(entry.passed){renderLesson();saveSoon();await saveNow();}
+      else{status.textContent='Noch nicht bestanden · Versuch '+entry.attempts+'. Kontrolliere Rechnung, Auswahl und Begründung (mindestens 30 Zeichen).';saveSoon();}
+    };
+    section.append(button,status);return section;
+  }
+
   function renderLesson() {
     const root = $('lessonContent');
     root.replaceChildren();
@@ -246,7 +314,7 @@
     info.append(label, title, tag);
     const badge = document.createElement('span');
     badge.className = 'lf-badge';
-    badge.textContent = passed ? (level.id === 8 ? 'Freigabe angefragt' : 'Mission geschafft') : 'Check: mindestens 3 von 4';
+    badge.textContent = passed ? (level.id === 8 ? 'Freigabe angefragt' : 'Mission geschafft') : 'Wissenscheck + Anwendung';
     header.append(info, badge);
     const theory = document.createElement('div');
     theory.className = 'lf-theory';
@@ -271,6 +339,7 @@
       quiz.append(makeQuestion(level, level.questions[index], index, displayIndex));
     });
     root.append(quiz);
+    if (TW.lineApplications) root.append(renderApplication(level));
 
     if (level.id === 8) {
       const safety = document.createElement('div');
@@ -296,7 +365,7 @@
     actions.className = 'lf-lesson-actions';
     const check = document.createElement('button');
     check.type = 'button';
-    check.textContent = level.id === 8 ? 'Sicherheitscheck einreichen' : 'Antworten prüfen';
+    check.textContent = level.id === 8 ? 'Sicherheitscheck einreichen' : 'Mission abschließen';
     check.disabled = passed || state.completed.includes(level.id);
     check.onclick = () => checkLevel(level);
     const status = document.createElement('span');
@@ -338,6 +407,7 @@
   }
 
   async function checkLevel(level) {
+    if (!state.applications?.[String(level.id)]?.passed) {showMessage('Bearbeite und prüfe zuerst das Anwendungslabor dieser Mission.');const app=document.querySelector('.lf-application');if(app)app.scrollIntoView({behavior:'smooth',block:'center'});return;}
     const keys = level.questions.map((q, i) => 'l' + level.id + 'q' + (i + 1));
     if (keys.some(key => !Number.isInteger(state.answers[key]))) {
       showMessage('Beantworte zuerst alle vier Fragen.');
@@ -345,7 +415,7 @@
     }
     const score = level.questions.reduce((sum, q, i) => sum + (state.answers[keys[i]] === q.correct ? 1 : 0), 0);
     const attemptKey = String(level.id);
-    state.attempts[attemptKey] = (state.attempts[attemptKey] || 0) + 1;
+    state.attempts[attemptKey] = Math.min(100,(state.attempts[attemptKey] || 0) + 1);
     state.scores[attemptKey] = score;
     if (level.id <= 7 && score >= 3) {
       if (!state.completed.includes(level.id)) state.completed.push(level.id);
