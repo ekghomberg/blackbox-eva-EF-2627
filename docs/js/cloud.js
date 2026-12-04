@@ -42,6 +42,7 @@ case 'student/module':return rpc('tw_student_module');
 case 'linefollower/load':return rpc('tw_linefollower_get');
 case 'linefollower/save':return rpc('tw_linefollower_save',{p_state:data.state,p_revision:data.revision});
 case 'linefollower/list':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_linefollower_list',{p_course:course});
+case 'linefollower/lessons':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_lf_lessons',{p_course:course,p_action:data.action,p_data:data.payload||{}});
 case 'linefollower/release':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_linefollower_release',{p_course:course,p_student:data.id,p_release:data.release,p_revision:data.revision});
 case 'wp/detail':return rpc('tw_wp_detail',{p_student:data?.id||null});
 case 'wp/list':return rpc('tw_wp_list',{p_course:course});
