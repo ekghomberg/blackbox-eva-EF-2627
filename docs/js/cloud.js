@@ -55,6 +55,7 @@ case 'logic/submit':return rpc('logic_submit',{p_assignment:data.assignment,p_an
 case 'logic/xpQuestion':return rpc('logic_xp_question',{p_level:data.level,p_station:data.station,p_course:data.course});
 case 'logic/xpAnswer':return rpc('logic_xp_answer',{p_level:data.level,p_station:data.station,p_answer:data.answer,p_course:data.course});
 case 'logic/trainingSolution':return rpc('logic_training_solution',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
+case 'logic/trainingCheck':return rpc('logic_training_check',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
 case 'logic/teacherMaterial':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('logic_teacher_material',{p_course:data.course,p_activity:data.activity});
 case 'logic/courses':return rpc('logic_courses');
 case 'logic/createCourse':return rpc('logic_create',{p_title:data.title,p_code:data.code});
