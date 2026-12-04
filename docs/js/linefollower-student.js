@@ -419,6 +419,11 @@
   }
 
   $('refreshRelease').onclick = refreshProject;
+  $('levelPickerBack').onclick = async event => {
+    event.preventDefault();
+    await saveNow();
+    location.href = $('levelPickerBack').href;
+  };
   $('logout').onclick = async () => {
     if (!confirm('Abmelden? Deine gespeicherten Missionsergebnisse bleiben erhalten.')) return;
     try {
