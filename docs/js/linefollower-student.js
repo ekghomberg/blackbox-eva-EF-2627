@@ -244,7 +244,12 @@
       graphic.innerHTML='<div class="lf-app-robot"><span class="lf-app-sensor '+(v.left?'dark':'light')+'">L · '+(v.left?'dunkel':'hell')+'</span><span class="lf-app-sensor '+(v.right?'dark':'light')+'">R · '+(v.right?'dunkel':'hell')+'</span><div class="lf-app-chassis">◀ &nbsp; Roboter &nbsp; ▶</div></div>';
     }else if(v.type==='circuit'||v.type==='led'){
       graphic.innerHTML='<svg viewBox="0 0 320 110" role="img" aria-label="Vereinfachte Reihenschaltung"><path d="M45 45V18H132 M188 18H275V92H45V62" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M29 45H61M36 62H54" stroke="currentColor" stroke-width="3"/><rect x="132" y="6" width="56" height="24" rx="3" fill="#f3d9a1" stroke="#70562e"/><text x="160" y="22" text-anchor="middle" font-size="12" fill="#172d2a">'+(v.type==='circuit'?v.r+' Ω':'R ?')+'</text><text x="8" y="82" font-size="13" fill="currentColor">'+v.u+' V</text>'+(v.type==='led'?'<path d="M263 40L287 40L275 61Z M263 62H287 M290 44L301 33M291 54L302 43" fill="#e2bb51" stroke="#70562e" stroke-width="2"/><text x="217" y="79" font-size="12" fill="currentColor">LED '+v.led+' V</text>':'')+'</svg>';
-    }else if(v.type==='bars'||v.type==='calibrate'){
+    }else if(v.type==='bars'){
+      const table=el('table',undefined,'lf-app-measurements');
+      const header=el('tr');for(const t of ['Messung','Schwarz','Weiß'])header.append(el('th',t));table.append(header);
+      [-2,1,1].forEach((delta,i)=>{const row=el('tr');row.append(el('td',String(i+1)),el('td',(v.dark+delta)+' %'),el('td',(v.light-delta)+' %'));table.append(row);});
+      graphic.append(el('strong','Drei Messungen · berechne zunächst die Mittelwerte'),table);
+    }else if(v.type==='calibrate'){
       for(const [name,value] of [['Dunkel',v.dark],['Hell',v.light]]){
         const row=el('div',undefined,'lf-app-meter-row'),bar=el('div',undefined,'lf-app-meter'),fill=el('span');fill.style.width=value+'%';bar.append(fill);row.append(el('span',name),bar,el('strong',value+' %'));graphic.append(row);
       }
@@ -278,6 +283,45 @@
       fields.append(label);
     }
     section.append(fields);
+    if(['circuit','led','switch','drive'].includes(v.type)){
+      const experiment=el('div',undefined,'lf-app-experiment');
+      const preview=el('div','Wähle deine Einstellungen und starte einen virtuellen Versuch.','lf-app-preview');preview.setAttribute('role','status');
+      const button=el('button','Virtuellen Versuch starten','secondary');button.type='button';
+      let signal=null,scenario=null;
+      if(v.type==='switch'){
+        const l=el('label','Steuersignal im Experiment','lf-app-field');signal=el('select');signal.className='formfield';signal.append(new Option('LOW','low'),new Option('HIGH','high'));signal.value=v.high?'high':'low';l.append(signal);experiment.append(l);
+      }
+      if(v.type==='drive'){
+        const l=el('label','Testsituation wählen','lf-app-field');scenario=el('select');scenario.className='formfield';
+        for(const [k,t] of [['a','Beide hell'],['b','Links dunkel'],['c','Rechts dunkel'],['d','Beide dunkel']])scenario.append(new Option(t,k));
+        l.append(scenario);experiment.append(l);
+      }
+      button.onclick=()=>{
+        preview.replaceChildren();
+        const value=k=>controls.get(k)?.value;
+        if(v.type==='circuit'){
+          const amp=value('b'),volt=value('c');
+          if(!amp||!volt){preview.append(el('p','Wähle zuerst beide Messgeräteanschlüsse.'));return;}
+          if(amp==='parallel'){preview.append(el('strong','Versuch abgebrochen: Ein Amperemeter parallel zur Spannung kann einen Kurzschluss verursachen.'));return;}
+          if(amp==='none'||volt==='none'){preview.append(el('p','Mindestens ein Messgerät hat keine Verbindung.'));return;}
+          const layout=el('div',undefined,'lf-app-wiring');
+          layout.append(el('span','Quelle '+v.u+' V'),el('span',amp==='series'?'A in Reihe':'A offen'),el('span','R '+v.r+' Ω'),el('span',volt==='parallel'?'V parallel':'V in Reihe'));preview.append(layout);
+          preview.append(el('p',volt==='series'?'Das hochohmige Voltmeter in Reihe behindert den Stromfluss.':'Die Messgeräte sind im idealisierten Modell richtig angeschlossen. Vergleiche deinen berechneten Strom mit dem Messprinzip.'));
+        }else if(v.type==='led'){
+          const resistance=Number(value('c'));if(!resistance){preview.append(el('p','Wähle zuerst einen Widerstand aus dem Lager.'));return;}
+          const ma=(v.u-v.led)/resistance*1000;
+          const line=el('div',undefined,'lf-app-led-test');const lamp=el('span',ma>v.ma?'!':'●',ma>v.ma?'lf-app-lamp overload':'lf-app-lamp');line.append(lamp,el('strong',ma.toFixed(2).replace('.',',')+' mA · '+(ma>v.ma?'Überlastung':'LED leuchtet im sicheren Bereich')));preview.append(line);
+          preview.append(el('p','Vergleiche den simulierten Strom mit dem erlaubten Maximalstrom. Wähle den kleinsten sicheren Lagerwiderstand.'));
+        }else if(v.type==='switch'){
+          const running=signal.value==='high';const line=el('div',undefined,'lf-app-led-test');line.append(el('span',running?'↻':'■',running?'lf-app-motor running':'lf-app-motor'),el('strong',running?'Transistor leitet · Motor läuft':'Transistor sperrt · Motor steht'));preview.append(line);preview.append(el('p','Schalte das Signal um und vergleiche die beiden Zustände.'));
+        }else if(v.type==='drive'){
+          const command=value(scenario.value);if(!command){preview.append(el('p','Fülle den entsprechenden Eintrag der Entscheidungstabelle aus.'));return;}
+          const road=el('div',undefined,'lf-app-drive');const bot=el('div','▰','lf-app-drive-bot');bot.dataset.command=command;road.append(bot);preview.append(road);
+          const wheels={left:'Linkes Rad langsamer, rechtes Rad schneller',right:'Rechtes Rad langsamer, linkes Rad schneller',straight:'Beide Räder gleich schnell',stop:'Beide Räder stehen'};preview.append(el('strong',wheels[command]||'Keine Reaktion'));preview.append(el('p','Das ist die Wirkung deiner gewählten Regel, nicht automatisch die richtige Lösung.'));
+        }
+      };
+      experiment.append(button,preview);section.append(experiment);
+    }
     const reasonLabel=el('label',task.reason,'lf-app-field'),reason=el('textarea');
     reason.className='formfield';reason.rows=3;reason.maxLength=1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason;reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
     const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Pflichtaufgabe · Alle Eingaben und eine Begründung (mindestens 30 Zeichen) sind erforderlich.','lf-app-status');
