@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+const TW=window.TW=window.TW||{};
 const cfg=window.TW_CLOUD||{}, url=(cfg.url||'').replace(/\/$/,''),key=cfg.key||'';
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&key.startsWith('sb_publishable_');
 const role=location.pathname.includes('/lehrer/')?'teacher':'student', storage=role==='teacher'?sessionStorage:localStorage, authKey='tw51:auth:'+role+':'+url;
