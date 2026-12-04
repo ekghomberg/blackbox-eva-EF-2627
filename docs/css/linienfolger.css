@@ -152,3 +152,12 @@
 .lf-app-drive-bot[data-command=straight]{transform:translateY(-10px)}
 .lf-app-drive-bot[data-command=stop]{background:#984b40}
 @media(prefers-reduced-motion:reduce){.lf-app-motor.running{animation:none}.lf-app-drive-bot{transition:none}}
+
+/* Formative feedback: textual status in addition to colour. */
+.lf-field-feedback{display:block;margin:7px 0;padding:9px 11px;border:1px solid #9aada2;border-left-width:4px;border-radius:8px;font-size:.88rem;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+.lf-field-feedback[hidden]{display:none}
+.lf-field-feedback.ok{background:#e8f5e9;color:#235333;border-color:#70a47a}
+.lf-field-feedback.wrong{background:#fff0eb;color:#853624;border-color:#d58b7a}
+.lf-field-feedback p{margin:4px 0 0}
+.lf-app-field .formfield.lf-input-error{border:2px solid #b34e3d;background:#fff7f4}
+.lf-app-field .formfield.lf-input-ok{border:2px solid #438455;background:#f8fff8}
