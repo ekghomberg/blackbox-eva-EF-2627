@@ -94,3 +94,24 @@ body{font-size:16px;line-height:1.45}
  .panel,.card{padding:14px}
  .panel{margin:9px 0}
 }
+
+/* Q1 feedback: compact examples, clear answers and navigation. */
+.bar nav a:not(.brand){display:inline-flex;align-items:center;min-height:38px;padding:6px 11px;border:1px solid #304b67;border-radius:999px;background:#14253a;color:#83e5fa;font-weight:700}
+.bar nav a:not(.brand):hover{text-decoration:none;background:#203b56}
+.example-box{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;margin:9px 0;padding:10px 12px;border:1px solid #365674;border-left:4px solid #60cde9;border-radius:12px;background:linear-gradient(120deg,#162d45,#122238)}
+.example-box strong{color:#8ce5f6}
+.example-box p{margin:2px 0;color:#d4e2f0}
+.mission-example-svg{display:block;width:min(100%,280px);height:auto}
+.task.panel{padding:12px 14px;margin:10px 0;border-radius:14px}
+.task .choice{padding:9px 11px;margin:6px 0;border-radius:11px}
+.task .choice:hover{border-color:#5bb7d5;background:#14283d}
+.task .example-box{font-size:.92rem;line-height:1.35}
+@media(min-width:700px) and (max-width:1366px){
+ .task.panel{padding:11px 13px;margin:9px 0}
+ .task .choice{padding:8px 10px}
+}
+@media(max-width:600px){
+ .bar nav{gap:6px}
+ .bar nav a:not(.brand){font-size:.9rem;min-height:36px;padding:5px 9px}
+ .example-box{grid-template-columns:1fr}
+}
